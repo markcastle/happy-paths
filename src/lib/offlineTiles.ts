@@ -111,7 +111,7 @@ export async function downloadTiles(
       try {
         const existing = await cache.match(url);
         if (!existing) {
-          const res = await fetch(url, { mode: "cors", signal });
+          const res = await fetch(url, { mode: "cors", signal: signal ?? null });
           if (res.ok) {
             await cache.put(url, res.clone());
             stored++;
