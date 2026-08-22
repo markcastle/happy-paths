@@ -91,6 +91,7 @@ export default function RowMapView() {
       data as unknown as FeatureCollection,
     );
     const bbox = viewBbox();
+    (window as unknown as Record<string, unknown>)["__rowDebug"] = { n: features.length, stats: cache.stats() };
     setCount(bbox ? cache.countIn(bbox) : features.length);
   }, [viewBbox]);
 
