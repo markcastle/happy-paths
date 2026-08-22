@@ -93,7 +93,16 @@ export default function RowMapView() {
       east: b.getEast(),
     };
     try {
-      const data = await fetchRightsOfWay(bbox, ctrl.signal);
+      let data;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          data = await fetchRightsOfWay(bbox, ctrl.signal);
+          break;
+        } catch (err) {
+          if (ctrl.signal.aborted || attempt >= 2) throw err;
+          await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
+        }
+      }
       if (ctrl.signal.aborted) return;
       (map.getSource("row") as maplibregl.GeoJSONSource | undefined)?.setData(
         data as unknown as FeatureCollection,
@@ -278,7 +287,7 @@ export default function RowMapView() {
           </button>
         </div>
         <div className="mx-auto mt-2 flex max-w-xl justify-center">
-          <StatusPill status={status} count={count} />
+          <StatusPill status={status} count={count} onRetry={() => void load()} />
         </div>
       </div>
 
@@ -395,19 +404,31 @@ export default function RowMapView() {
   );
 }
 
-function StatusPill({ status, count }: { status: Status; count: number }) {
+function StatusPill({
+  status,
+  count,
+  onRetry,
+}: {
+  status: Status;
+  count: number;
+  onRetry: () => void;
+}) {
   const text =
     status === "loading"
       ? "Loading paths…"
       : status === "zoom"
         ? "Zoom in to load paths"
         : status === "error"
-          ? "Couldn't load paths — pan to retry"
+          ? "Couldn't load paths — tap to retry"
           : `${count} paths in view`;
   return (
-    <span className="pointer-events-none rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-float backdrop-blur">
+    <button
+      type="button"
+      onClick={onRetry}
+      className="pointer-events-auto rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-float backdrop-blur"
+    >
       {text}
-    </span>
+    </button>
   );
 }
 
