@@ -345,10 +345,10 @@ cooperativeGestures: false,
       )}
 
       {/* Bottom sheet */}
-      <div className="absolute inset-x-0 bottom-0 z-20">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
         <div
           className={cn(
-            "mx-auto max-w-xl rounded-t-3xl border border-b-0 border-border bg-card shadow-sheet transition-transform duration-300",
+            "pointer-events-auto relative mx-auto max-w-xl rounded-t-3xl border border-b-0 border-border bg-card shadow-sheet transition-transform duration-300",
             sheetOpen ? "translate-y-0" : "translate-y-[calc(100%-5.5rem)]",
           )}
         >
