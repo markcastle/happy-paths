@@ -177,7 +177,7 @@ export default function RowMapView() {
       container: containerRef.current,
       style: BASE_STYLE,
       center: WELWYN,
-      zoom: 13.2,
+      zoom: 14.6,
       attributionControl: { compact: true },
       dragPan: true,
       dragRotate: false,
