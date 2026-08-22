@@ -128,7 +128,7 @@ export default function RowMapView() {
       pitchWithRotate: false,
       touchPitch: false,
       clickTolerance: 6,
-articulate      cooperativeGestures: false,
+cooperativeGestures: false,
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
