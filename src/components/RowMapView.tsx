@@ -182,6 +182,7 @@ cooperativeGestures: false,
         paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 22 },
       });
 
+      (window as unknown as Record<string, unknown>)["__map"] = map;
       applyFilter(enabledRef.current);
       void load();
 
