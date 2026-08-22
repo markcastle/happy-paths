@@ -43,7 +43,7 @@ type Status = "idle" | "loading" | "error" | "zoom";
 export default function RowMapView() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MlMap | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const cacheRef = useRef<RowTileCache | null>(null);
   const locateMarker = useRef<maplibregl.Marker | null>(null);
 
   const [status, setStatus] = useState<Status>("idle");
@@ -72,48 +72,43 @@ export default function RowMapView() {
     map.setFilter("row-casing", filter);
   }, []);
 
-  const load = useCallback(async () => {
+  const viewBbox = useCallback((): Bbox | null => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map) return null;
+    const b = map.getBounds();
+    return { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
+  }, []);
+
+  /** Paint everything the cache currently holds; called on every tile arrival. */
+  const render = useCallback(() => {
+    const map = mapRef.current;
+    const cache = cacheRef.current;
+    if (!map || !cache || !map.getSource("row")) return;
+    const features = cache.features();
+    const data: RowCollection = { type: "FeatureCollection", features };
+    (map.getSource("row") as maplibregl.GeoJSONSource).setData(
+      data as unknown as FeatureCollection,
+    );
+    const bbox = viewBbox();
+    setCount(bbox ? cache.countIn(bbox) : features.length);
+  }, [viewBbox]);
+
+  /** Ask the cache for the viewport plus a surrounding prefetch ring. */
+  const load = useCallback(() => {
+    const map = mapRef.current;
+    const cache = cacheRef.current;
+    if (!map || !cache) return;
     if (map.getZoom() < 12) {
       setStatus("zoom");
-      (map.getSource("row") as maplibregl.GeoJSONSource | undefined)?.setData(EMPTY);
-      setCount(0);
       return;
     }
-    abortRef.current?.abort();
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-    setStatus("loading");
-    const b = map.getBounds();
-    const bbox: Bbox = {
-      south: b.getSouth(),
-      west: b.getWest(),
-      north: b.getNorth(),
-      east: b.getEast(),
-    };
-    try {
-      let data;
-      for (let attempt = 0; ; attempt++) {
-        try {
-          data = await fetchRightsOfWay(bbox, ctrl.signal);
-          break;
-        } catch (err) {
-          if (ctrl.signal.aborted || attempt >= 2) throw err;
-          await new Promise((r) => setTimeout(r, 2500 * (attempt + 1)));
-        }
-      }
-      if (ctrl.signal.aborted) return;
-      const src = map.getSource("row") as maplibregl.GeoJSONSource | undefined;
-      src?.setData(data as unknown as FeatureCollection);
-      setCount(data.features.length);
-      setStatus("idle");
-    } catch (err) {
-      if (ctrl.signal.aborted) return;
-      console.error(err);
-      setStatus("error");
-    }
-  }, []);
+    const bbox = viewBbox();
+    if (!bbox) return;
+    // Wider ring when zoomed in (small tiles) so drags land on already-fetched data.
+    cache.request(bbox, map.getZoom() >= 14 ? 2 : 1);
+    render();
+  }, [render, viewBbox]);
+
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
