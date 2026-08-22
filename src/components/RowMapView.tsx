@@ -187,7 +187,9 @@ export default function RowMapView() {
       fadeDuration: 0,
     });
     mapRef.current = map;
+    (window as unknown as { __map?: MlMap }).__map = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
     map.touchZoomRotate.disableRotation();
     map.dragPan.enable({ linearity: 0.3, maxSpeed: 1400, deceleration: 2500 });
