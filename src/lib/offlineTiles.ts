@@ -5,6 +5,27 @@
 
 export const TILE_CACHE = "waymark-tiles-v1";
 
+/** Saved tiles are refreshed after this long, and the cache is capped. */
+export const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+export const MAX_TILES = 12000;
+const STAMP = "x-waymark-cached";
+
+function stamp(res: Response) {
+  const headers = new Headers(res.headers);
+  headers.set(STAMP, String(Date.now()));
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+function cachedAt(res: Response | undefined) {
+  const raw = res?.headers.get(STAMP);
+  const n = raw ? Number(raw) : NaN;
+  return Number.isFinite(n) ? n : 0;
+}
+
+function isStale(res: Response | undefined) {
+  return Date.now() - cachedAt(res) > MAX_AGE_MS;
+}
+
 const RASTER_TEMPLATE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const VECTOR_TILEJSON = "https://tiles.openfreemap.org/planet";
 const VECTOR_MAXZOOM = 14;
@@ -110,10 +131,12 @@ export async function downloadTiles(
       if (!url) return;
       try {
         const existing = await cache.match(url);
-        if (!existing) {
+        if (!existing || isStale(existing)) {
           const res = await fetch(url, { mode: "cors", signal: signal ?? null });
           if (res.ok) {
-            await cache.put(url, res.clone());
+            await cache.put(url, stamp(res));
+            stored++;
+          } else if (existing) {
             stored++;
           }
         } else {
@@ -129,26 +152,82 @@ export async function downloadTiles(
 
   await Promise.all(Array.from({ length: 6 }, worker));
   onProgress({ done: total, total });
+  await pruneOfflineTiles();
   return stored;
 }
 
-export async function offlineStats(): Promise<{ tiles: number; bytes: number }> {
-  if (!offlineSupported()) return { tiles: 0, bytes: 0 };
+/**
+ * Drop expired tiles and trim the cache back to MAX_TILES, oldest first, so
+ * storage can't grow without limit.
+ */
+export async function pruneOfflineTiles(): Promise<{ removed: number }> {
+  if (!offlineSupported()) return { removed: 0 };
+  const cache = await caches.open(TILE_CACHE);
+  const keys = await cache.keys();
+  const entries: { req: Request; at: number }[] = [];
+  let removed = 0;
+
+  for (const req of keys) {
+    const res = await cache.match(req, { ignoreVary: true });
+    const at = cachedAt(res ?? undefined);
+    // Long-expired tiles are deleted outright; merely stale ones are kept so
+    // the map still works offline until they can be refreshed.
+    if (!res || Date.now() - at > MAX_AGE_MS * 2) {
+      await cache.delete(req);
+      removed++;
+      continue;
+    }
+    entries.push({ req, at });
+  }
+
+  if (entries.length > MAX_TILES) {
+    entries.sort((a, b) => a.at - b.at);
+    for (const e of entries.slice(0, entries.length - MAX_TILES)) {
+      await cache.delete(e.req);
+      removed++;
+    }
+  }
+  return { removed };
+}
+
+export async function offlineStats(): Promise<{
+  tiles: number;
+  bytes: number;
+  oldest: number | null;
+  stale: number;
+}> {
+  if (!offlineSupported()) return { tiles: 0, bytes: 0, oldest: null, stale: 0 };
   const cache = await caches.open(TILE_CACHE);
   const keys = await cache.keys();
   let bytes = 0;
+  let oldest: number | null = null;
+  let stale = 0;
+  for (const req of keys) {
+    const res = await cache.match(req, { ignoreVary: true });
+    const at = cachedAt(res ?? undefined);
+    if (at && (oldest === null || at < oldest)) oldest = at;
+    if (isStale(res ?? undefined)) stale++;
+  }
   try {
     const est = await navigator.storage?.estimate?.();
     bytes = est?.usage ?? 0;
   } catch {
     bytes = 0;
   }
-  return { tiles: keys.length, bytes };
+  return { tiles: keys.length, bytes, oldest, stale };
 }
 
 export async function clearOfflineTiles() {
   if (!offlineSupported()) return;
   await caches.delete(TILE_CACHE);
+}
+
+export function formatAge(ts: number | null) {
+  if (!ts) return "";
+  const days = Math.floor((Date.now() - ts) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return "saved today";
+  if (days === 1) return "saved yesterday";
+  return `saved ${days} days ago`;
 }
 
 export function formatBytes(bytes: number) {
