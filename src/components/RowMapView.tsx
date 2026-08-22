@@ -95,6 +95,7 @@ export default function RowMapView() {
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [online, setOnline] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     if (!offlineSupported()) return;
@@ -113,7 +114,7 @@ export default function RowMapView() {
     };
   }, []);
 
-  const saveArea = async () => {
+  const saveArea = async (force = false) => {
     const map = mapRef.current;
     if (!map || progress) return;
     const b = map.getBounds();
@@ -126,7 +127,7 @@ export default function RowMapView() {
         map.getZoom(),
       );
       setProgress({ done: 0, total: urls.length });
-      await downloadTiles(urls, setProgress, controller.signal);
+      await downloadTiles(urls, setProgress, controller.signal, force);
       setStats(await offlineStats());
     } catch (err) {
       console.error(err);
@@ -137,6 +138,15 @@ export default function RowMapView() {
   };
 
   const cancelSave = () => abortRef.current?.abort();
+
+  const refreshArea = async () => {
+    setRefreshing(true);
+    try {
+      await saveArea(true);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const clearOffline = async () => {
     await clearOfflineTiles();
@@ -502,7 +512,7 @@ export default function RowMapView() {
                     <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                       <span>
                         {progress.total
-                          ? `Saving ${progress.done.toLocaleString()} / ${progress.total.toLocaleString()} tiles`
+                          ? `${refreshing ? "Refreshing" : "Saving"} ${progress.done.toLocaleString()} / ${progress.total.toLocaleString()} tiles`
                           : "Working out what to save…"}
                       </span>
                       <button onClick={cancelSave} className="font-medium text-foreground underline">
@@ -513,11 +523,20 @@ export default function RowMapView() {
                 ) : (
                   <div className="mt-3 flex gap-2">
                     <button
-                      onClick={saveArea}
+                      onClick={() => saveArea(false)}
                       className="flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98]"
                     >
                       Save this area
                     </button>
+                    {stats.tiles > 0 && (
+                      <button
+                        onClick={refreshArea}
+                        disabled={!online}
+                        className="rounded-lg border border-border px-3 py-2 text-sm text-foreground disabled:opacity-50"
+                      >
+                        Refresh
+                      </button>
+                    )}
                     {stats.tiles > 0 && (
                       <button
                         onClick={clearOffline}
