@@ -11,6 +11,16 @@ import {
   type RowKind,
 } from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
+import {
+  clearOfflineTiles,
+  downloadTiles,
+  formatBytes,
+  offlineStats,
+  offlineSupported,
+  planArea,
+  registerTileWorker,
+  type DownloadProgress,
+} from "@/lib/offlineTiles";
 
 const WELWYN: [number, number] = [-0.2, 51.8];
 
@@ -71,6 +81,57 @@ export default function RowMapView() {
   });
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
+
+  // Offline map storage
+  const [canOffline, setCanOffline] = useState(false);
+  const [stats, setStats] = useState<{ tiles: number; bytes: number }>({ tiles: 0, bytes: 0 });
+  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [online, setOnline] = useState(true);
+
+  useEffect(() => {
+    if (!offlineSupported()) return;
+    setCanOffline(true);
+    setOnline(navigator.onLine);
+    void registerTileWorker().then(() => offlineStats().then(setStats));
+    const up = () => setOnline(navigator.onLine);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", up);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", up);
+    };
+  }, []);
+
+  const saveArea = async () => {
+    const map = mapRef.current;
+    if (!map || progress) return;
+    const b = map.getBounds();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setProgress({ done: 0, total: 0 });
+    try {
+      const urls = await planArea(
+        { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() },
+        map.getZoom(),
+      );
+      setProgress({ done: 0, total: urls.length });
+      await downloadTiles(urls, setProgress, controller.signal);
+      setStats(await offlineStats());
+    } catch (err) {
+      console.error(err);
+    } finally {
+      abortRef.current = null;
+      setProgress(null);
+    }
+  };
+
+  const cancelSave = () => abortRef.current?.abort();
+
+  const clearOffline = async () => {
+    await clearOfflineTiles();
+    setStats(await offlineStats());
+  };
 
   const applyFilter = useCallback((next: Record<RowKind, boolean>) => {
     const map = mapRef.current;
@@ -395,6 +456,73 @@ export default function RowMapView() {
                 </li>
               ))}
             </ul>
+
+            {canOffline && (
+              <div className="mt-4 rounded-xl border border-border bg-secondary/40 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Offline maps</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {stats.tiles > 0
+                        ? `${stats.tiles.toLocaleString()} tiles saved · ${formatBytes(stats.bytes)}`
+                        : "Save the area on screen to use it without signal"}
+                    </p>
+                  </div>
+                  {!online && (
+                    <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                      Offline
+                    </span>
+                  )}
+                </div>
+
+                {progress ? (
+                  <div className="mt-3">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary transition-[width]"
+                        style={{
+                          width: progress.total
+                            ? `${Math.round((progress.done / progress.total) * 100)}%`
+                            : "5%",
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>
+                        {progress.total
+                          ? `Saving ${progress.done.toLocaleString()} / ${progress.total.toLocaleString()} tiles`
+                          : "Working out what to save…"}
+                      </span>
+                      <button onClick={cancelSave} className="font-medium text-foreground underline">
+                        Stop
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      onClick={saveArea}
+                      className="flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98]"
+                    >
+                      Save this area
+                    </button>
+                    {stats.tiles > 0 && (
+                      <button
+                        onClick={clearOffline}
+                        className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                )}
+                <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+                  Saves the current view and a couple of zoom levels in. Zoom out first for a bigger
+                  area — larger areas take longer and use more storage.
+                </p>
+              </div>
+            )}
+
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
               Path data from OpenStreetMap contributors via pre-built vector tiles. Always check
               signage on the ground; OSM is community maintained and not the definitive map.
