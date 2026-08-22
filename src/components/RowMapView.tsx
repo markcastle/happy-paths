@@ -11,6 +11,16 @@ import {
   type RowKind,
 } from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
+import {
+  clearOfflineTiles,
+  downloadTiles,
+  formatBytes,
+  offlineStats,
+  offlineSupported,
+  planArea,
+  registerTileWorker,
+  type DownloadProgress,
+} from "@/lib/offlineTiles";
 
 const WELWYN: [number, number] = [-0.2, 51.8];
 
