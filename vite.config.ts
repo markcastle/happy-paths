@@ -12,4 +12,9 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    // MapLibre ships its own web worker; dep pre-bundling drops the worker chunk,
+    // which silently breaks GeoJSON sources (paths never render).
+    optimizeDeps: { exclude: ["maplibre-gl"] },
+  },
 });
