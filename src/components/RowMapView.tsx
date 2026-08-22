@@ -456,6 +456,73 @@ export default function RowMapView() {
                 </li>
               ))}
             </ul>
+
+            {canOffline && (
+              <div className="mt-4 rounded-xl border border-border bg-secondary/40 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Offline maps</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {stats.tiles > 0
+                        ? `${stats.tiles.toLocaleString()} tiles saved · ${formatBytes(stats.bytes)}`
+                        : "Save the area on screen to use it without signal"}
+                    </p>
+                  </div>
+                  {!online && (
+                    <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                      Offline
+                    </span>
+                  )}
+                </div>
+
+                {progress ? (
+                  <div className="mt-3">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-primary transition-[width]"
+                        style={{
+                          width: progress.total
+                            ? `${Math.round((progress.done / progress.total) * 100)}%`
+                            : "5%",
+                        }}
+                      />
+                    </div>
+                    <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>
+                        {progress.total
+                          ? `Saving ${progress.done.toLocaleString()} / ${progress.total.toLocaleString()} tiles`
+                          : "Working out what to save…"}
+                      </span>
+                      <button onClick={cancelSave} className="font-medium text-foreground underline">
+                        Stop
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      onClick={saveArea}
+                      className="flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98]"
+                    >
+                      Save this area
+                    </button>
+                    {stats.tiles > 0 && (
+                      <button
+                        onClick={clearOffline}
+                        className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                )}
+                <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+                  Saves the current view and a couple of zoom levels in. Zoom out first for a bigger
+                  area — larger areas take longer and use more storage.
+                </p>
+              </div>
+            )}
+
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
               Path data from OpenStreetMap contributors via pre-built vector tiles. Always check
               signage on the ground; OSM is community maintained and not the definitive map.
