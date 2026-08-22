@@ -97,6 +97,7 @@ export default function RowMapView() {
   const [online, setOnline] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [autoLocating, setAutoLocating] = useState(false);
+  const [zoomedOut, setZoomedOut] = useState(false);
   const autoLocatedRef = useRef(false);
 
 
@@ -176,7 +177,7 @@ export default function RowMapView() {
       container: containerRef.current,
       style: BASE_STYLE,
       center: WELWYN,
-      zoom: 13.2,
+      zoom: 14.6,
       attributionControl: { compact: true },
       dragPan: true,
       dragRotate: false,
@@ -209,12 +210,12 @@ export default function RowMapView() {
         type: "line",
         source: "paths",
         "source-layer": "transportation",
-        minzoom: 11,
+        minzoom: 12,
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": "#ffffff",
-          "line-opacity": 0.9,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 11],
+          "line-opacity": 0.95,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 14],
         },
       });
       map.addLayer({
@@ -222,12 +223,12 @@ export default function RowMapView() {
         type: "line",
         source: "paths",
         "source-layer": "transportation",
-        minzoom: 11,
-        layout: { "line-cap": "round", "line-join": "round" },
+        minzoom: 12,
+        layout: { "line-cap": "butt", "line-join": "round" },
         paint: {
           "line-color": color,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 17, 6],
-          "line-dasharray": [1.8, 1.1],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8],
+          "line-dasharray": [1.6, 0.9],
         },
       });
       map.addLayer({
@@ -235,12 +236,14 @@ export default function RowMapView() {
         type: "line",
         source: "paths",
         "source-layer": "transportation",
-        minzoom: 11,
+        minzoom: 12,
         paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 24 },
       });
 
       applyFilter(enabledRef.current);
       setReady(true);
+      setZoomedOut(map.getZoom() < 13.5);
+      map.on("zoomend", () => setZoomedOut(map.getZoom() < 13.5));
       if (!autoLocatedRef.current) {
         autoLocatedRef.current = true;
         requestGeolocation(true);
@@ -399,6 +402,13 @@ export default function RowMapView() {
           <div className="mx-auto mt-2 flex max-w-xl justify-center">
             <span className="rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-primary shadow-float backdrop-blur">
               Finding your location…
+            </span>
+          </div>
+        )}
+        {ready && zoomedOut && (
+          <div className="mx-auto mt-2 flex max-w-xl justify-center">
+            <span className="rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-float backdrop-blur">
+              Zoom in to see footpaths and bridleways
             </span>
           </div>
         )}
