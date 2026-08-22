@@ -138,7 +138,9 @@
   html,
   body {
     height: 100%;
+    overflow: hidden;
     overscroll-behavior: none;
+    overscroll-behavior-y: none;
   }
 
   body {
@@ -146,7 +148,11 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    position: fixed;
+    inset: 0;
+    width: 100%;
   }
+
 }
 
 @utility font-display {
