@@ -105,7 +105,6 @@ export default function RowMapView() {
       }
       if (ctrl.signal.aborted) return;
       const src = map.getSource("row") as maplibregl.GeoJSONSource | undefined;
-      console.log("[row] loaded", data.features.length, "source?", !!src, "same map?", map === (window as unknown as { __map?: unknown }).__map);
       src?.setData(data as unknown as FeatureCollection);
       setCount(data.features.length);
       setStatus("idle");
@@ -126,7 +125,6 @@ export default function RowMapView() {
       attributionControl: { compact: true },
     });
     mapRef.current = map;
-    (window as unknown as { __map?: MlMap }).__map = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
     map.touchZoomRotate.disableRotation();
