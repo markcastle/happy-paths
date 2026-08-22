@@ -405,6 +405,13 @@ export default function RowMapView() {
             </span>
           </div>
         )}
+        {ready && zoomedOut && (
+          <div className="mx-auto mt-2 flex max-w-xl justify-center">
+            <span className="rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-float backdrop-blur">
+              Zoom in to see footpaths and bridleways
+            </span>
+          </div>
+        )}
 
       </div>
 
