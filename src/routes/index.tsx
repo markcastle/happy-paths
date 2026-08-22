@@ -1,24 +1,51 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+const RowMapView = lazy(() => import("@/components/RowMapView"));
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Waymark — Rights of Way Map for Hertfordshire" },
+      {
+        name: "description",
+        content:
+          "A fast, mobile-first map of public footpaths, bridleways and byways around Welwyn and Hertfordshire, built on open OpenStreetMap data.",
+      },
+      { property: "og:title", content: "Waymark — Rights of Way Map" },
+      {
+        property: "og:description",
+        content:
+          "Find public footpaths, bridleways and byways near you on a clear, mobile-first map built from open data.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+function MapFallback() {
+  return (
+    <div className="grid h-[100dvh] place-items-center bg-background">
+      <div className="text-center">
+        <p className="font-display text-2xl">Waymark</p>
+        <p className="mt-1 text-sm text-muted-foreground">Loading the rights of way map…</p>
+      </div>
+    </div>
+  );
+}
+
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
+    <main>
+      <h1 className="sr-only">Waymark — rights of way map for Hertfordshire and Welwyn</h1>
+      <ClientOnly fallback={<MapFallback />}>
+        <Suspense fallback={<MapFallback />}>
+          <RowMapView />
+        </Suspense>
+      </ClientOnly>
+    </main>
   );
 }
