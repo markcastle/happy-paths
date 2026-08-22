@@ -126,6 +126,7 @@ export default function RowMapView() {
       attributionControl: { compact: true },
     });
     mapRef.current = map;
+    (window as unknown as { __map?: MlMap }).__map = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
     map.touchZoomRotate.disableRotation();
