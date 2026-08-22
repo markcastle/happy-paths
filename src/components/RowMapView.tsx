@@ -210,12 +210,12 @@ export default function RowMapView() {
         type: "line",
         source: "paths",
         "source-layer": "transportation",
-        minzoom: 11,
+        minzoom: 12,
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": "#ffffff",
-          "line-opacity": 0.9,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 11],
+          "line-opacity": 0.95,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 14],
         },
       });
       map.addLayer({
@@ -223,12 +223,12 @@ export default function RowMapView() {
         type: "line",
         source: "paths",
         "source-layer": "transportation",
-        minzoom: 11,
-        layout: { "line-cap": "round", "line-join": "round" },
+        minzoom: 12,
+        layout: { "line-cap": "butt", "line-join": "round" },
         paint: {
           "line-color": color,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 17, 6],
-          "line-dasharray": [1.8, 1.1],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8],
+          "line-dasharray": [1.6, 0.9],
         },
       });
       map.addLayer({
@@ -236,12 +236,14 @@ export default function RowMapView() {
         type: "line",
         source: "paths",
         "source-layer": "transportation",
-        minzoom: 11,
+        minzoom: 12,
         paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 24 },
       });
 
       applyFilter(enabledRef.current);
       setReady(true);
+      setZoomedOut(map.getZoom() < 13.5);
+      map.on("zoomend", () => setZoomedOut(map.getZoom() < 13.5));
       if (!autoLocatedRef.current) {
         autoLocatedRef.current = true;
         requestGeolocation(true);
