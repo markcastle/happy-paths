@@ -203,21 +203,34 @@ cooperativeGestures: false,
     ro.observe(containerRef.current);
     requestAnimationFrame(() => map.resize());
 
-    let t: ReturnType<typeof setTimeout>;
-    const onIdle = () => {
-      clearTimeout(t);
-      t = setTimeout(() => void load(), 500);
+    // Prefetch continuously while dragging (throttled), plus a final pass on moveend.
+    let lastMove = 0;
+    const onMove = () => {
+      const now = Date.now();
+      if (now - lastMove < 450) return;
+      lastMove = now;
+      load();
     };
-    map.on("moveend", onIdle);
+    let t: ReturnType<typeof setTimeout>;
+    const onMoveEnd = () => {
+      clearTimeout(t);
+      t = setTimeout(() => load(), 200);
+    };
+    map.on("move", onMove);
+    map.on("moveend", onMoveEnd);
 
     return () => {
       clearTimeout(t);
       ro.disconnect();
-      abortRef.current?.abort();
+      map.off("move", onMove);
+      map.off("moveend", onMoveEnd);
+      cacheRef.current?.dispose();
+      cacheRef.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [applyFilter, load]);
+  }, [applyFilter, load, render]);
+
 
   const toggle = (kind: RowKind) => {
     const next = { ...enabled, [kind]: !enabled[kind] };
