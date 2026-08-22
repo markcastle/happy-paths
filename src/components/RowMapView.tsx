@@ -113,7 +113,18 @@ export default function RowMapView() {
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+    cacheRef.current = new RowTileCache(
+      (s: CacheStats) => {
+        setStatus((prev) => (prev === "zoom" && (mapRef.current?.getZoom() ?? 0) < 12
+          ? "zoom"
+          : s.pending > 0
+            ? "loading"
+            : "idle"));
+      },
+      () => render(),
+    );
     const map = new maplibregl.Map({
+
       container: containerRef.current,
       style: BASE_STYLE,
       center: WELWYN,
