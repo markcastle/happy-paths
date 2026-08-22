@@ -378,12 +378,13 @@ export default function RowMapView() {
           </form>
           <button
             type="button"
-            onClick={locate}
+            onClick={() => requestGeolocation(false)}
             aria-label="Find my location"
             className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-card/95 text-primary shadow-float backdrop-blur active:scale-95"
           >
             <LocateIcon />
           </button>
+
         </div>
         {!ready && (
           <div className="mx-auto mt-2 flex max-w-xl justify-center">
