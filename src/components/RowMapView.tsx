@@ -123,11 +123,21 @@ export default function RowMapView() {
       center: WELWYN,
       zoom: 13.2,
       attributionControl: { compact: true },
+      dragPan: true,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      clickTolerance: 6,
+cooperativeGestures: false,
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
     map.touchZoomRotate.disableRotation();
+    map.dragPan.enable({ linearity: 0.3, maxSpeed: 1400, deceleration: 2500 });
+    map.touchZoomRotate.enable({ around: "center" });
+    map.keyboard.enable();
+
 
     map.on("load", () => {
       map.addSource("row", { type: "geojson", data: EMPTY as unknown as FeatureCollection });

@@ -138,7 +138,9 @@
   html,
   body {
     height: 100%;
+    overflow: hidden;
     overscroll-behavior: none;
+    overscroll-behavior-y: none;
   }
 
   body {
@@ -146,7 +148,11 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
+    position: fixed;
+    inset: 0;
+    width: 100%;
   }
+
 }
 
 @utility font-display {
@@ -155,6 +161,18 @@
 }
 
 /* MapLibre chrome tuned to the design system */
+.maplibregl-map,
+.maplibregl-canvas-container,
+.maplibregl-canvas {
+  touch-action: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.maplibregl-canvas-container.maplibregl-interactive:active,
+.maplibregl-canvas:active {
+  cursor: grabbing;
+}
 .maplibregl-ctrl-attrib {
   font-size: 10px;
   background: color-mix(in oklab, var(--color-card) 85%, transparent) !important;
@@ -163,3 +181,4 @@
 .maplibregl-ctrl-bottom-left {
   margin-bottom: env(safe-area-inset-bottom);
 }
+
