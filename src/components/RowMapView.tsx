@@ -13,6 +13,7 @@ import {
   type RowFeatureProps,
   type RowKind,
 } from "@/lib/overpass";
+import { RowTileCache, type CacheStats } from "@/lib/rowCache";
 import { cn } from "@/lib/utils";
 
 const WELWYN: [number, number] = [-0.2, 51.8];
