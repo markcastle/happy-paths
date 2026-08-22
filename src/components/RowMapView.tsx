@@ -187,6 +187,7 @@ export default function RowMapView() {
       cooperativeGestures: false,
       fadeDuration: 0,
     });
+    (window as unknown as Record<string, unknown>).__map = map;
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
 
