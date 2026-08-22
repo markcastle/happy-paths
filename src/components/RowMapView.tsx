@@ -5,7 +5,6 @@ import type { Map as MlMap, StyleSpecification, MapMouseEvent } from "maplibre-g
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
-  fetchRightsOfWay,
   KIND_META,
   KIND_ORDER,
   type Bbox,
@@ -82,7 +81,6 @@ export default function RowMapView() {
 
   /** Paint everything the cache currently holds; called on every tile arrival. */
   const render = useCallback(() => {
-    console.log("[dbg] render", !!mapRef.current, !!cacheRef.current, !!mapRef.current?.getSource("row"));
     const map = mapRef.current;
     const cache = cacheRef.current;
     if (!map || !cache || !map.getSource("row")) return;
@@ -92,7 +90,6 @@ export default function RowMapView() {
       data as unknown as FeatureCollection,
     );
     const bbox = viewBbox();
-    (window as unknown as Record<string, unknown>)["__rowDebug"] = { n: features.length, stats: cache.stats() };
     setCount(bbox ? cache.countIn(bbox) : features.length);
   }, [viewBbox]);
 
@@ -101,7 +98,6 @@ export default function RowMapView() {
     const map = mapRef.current;
     const cache = cacheRef.current;
     if (!map || !cache) return;
-    console.log("[dbg] load", map.getZoom());
     if (map.getZoom() < 12) {
       setStatus("zoom");
       return;

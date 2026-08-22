@@ -1,7 +1,7 @@
 import { fetchRightsOfWay, type Bbox, type RowFeature } from "./overpass";
 
 /** Fixed geographic grid so tiles are stable across pans and can be cached. */
-export const TILE_DEG = 0.04;
+export const TILE_DEG = 0.08;
 
 export interface TileId {
   x: number;
