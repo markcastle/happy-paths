@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
-import type { FeatureCollection } from "geojson";
 import type { Map as MlMap, StyleSpecification, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import {
+  KIND_EXPRESSION,
   KIND_META,
   KIND_ORDER,
-  type Bbox,
-  type RowCollection,
-  type RowFeatureProps,
+  classifyTileFeature,
   type RowKind,
-} from "@/lib/overpass";
-import { RowTileCache, type CacheStats } from "@/lib/rowCache";
+} from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
 
 const WELWYN: [number, number] = [-0.2, 51.8];
+
+/** Pre-built OpenStreetMap vector tiles — paths draw as fast as the base map. */
+const VECTOR_TILES = "https://tiles.openfreemap.org/planet";
 
 const BASE_STYLE: StyleSpecification = {
   version: 8,
@@ -29,34 +29,44 @@ const BASE_STYLE: StyleSpecification = {
       attribution:
         '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     },
+    paths: { type: "vector", url: VECTOR_TILES },
   },
   layers: [
     { id: "bg", type: "background", paint: { "background-color": "#f4f1e8" } },
-    { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.35 } },
+    { id: "osm", type: "raster", source: "osm", paint: { "raster-saturation": -0.4 } },
   ],
 };
 
-const EMPTY: RowCollection = { type: "FeatureCollection", features: [] };
+const PATH_FILTER: unknown = [
+  "all",
+  ["==", ["geometry-type"], "LineString"],
+  ["in", ["get", "class"], ["literal", ["path", "track"]]],
+];
 
-type Status = "idle" | "loading" | "error" | "zoom";
+interface Selected {
+  kind: RowKind;
+  name: string | null;
+  surface: string | null;
+  foot: string | null;
+  horse: string | null;
+  bicycle: string | null;
+}
 
 export default function RowMapView() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MlMap | null>(null);
-  const cacheRef = useRef<RowTileCache | null>(null);
   const locateMarker = useRef<maplibregl.Marker | null>(null);
 
-  const [status, setStatus] = useState<Status>("idle");
-  const [count, setCount] = useState(0);
-  const [selected, setSelected] = useState<RowFeatureProps | null>(null);
+  const [ready, setReady] = useState(false);
+  const [selected, setSelected] = useState<Selected | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [searching, setSearching] = useState(false);
   const [enabled, setEnabled] = useState<Record<RowKind, boolean>>({
-    public_footpath: true,
-    public_bridleway: true,
-    restricted_byway: true,
-    byway_open_to_all_traffic: true,
+    footpath: true,
+    bridleway: true,
+    cycleway: true,
+    track: true,
     other_path: false,
   });
   const enabledRef = useRef(enabled);
@@ -66,64 +76,19 @@ export default function RowMapView() {
     const map = mapRef.current;
     if (!map || !map.getLayer("row-lines")) return;
     const active = KIND_ORDER.filter((k) => next[k]);
-    const filter = ["in", ["get", "kind"], ["literal", active]] as unknown as maplibregl.FilterSpecification;
-    map.setFilter("row-lines", filter);
-    map.setFilter("row-hit", filter);
-    map.setFilter("row-casing", filter);
-  }, []);
-
-  const viewBbox = useCallback((): Bbox | null => {
-    const map = mapRef.current;
-    if (!map) return null;
-    const b = map.getBounds();
-    return { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
-  }, []);
-
-  /** Paint everything the cache currently holds; called on every tile arrival. */
-  const render = useCallback(() => {
-    const map = mapRef.current;
-    const cache = cacheRef.current;
-    if (!map || !cache || !map.getSource("row")) return;
-    const features = cache.features();
-    const data: RowCollection = { type: "FeatureCollection", features };
-    (map.getSource("row") as maplibregl.GeoJSONSource).setData(
-      data as unknown as FeatureCollection,
-    );
-    const bbox = viewBbox();
-    setCount(bbox ? cache.countIn(bbox) : features.length);
-  }, [viewBbox]);
-
-  /** Ask the cache for the viewport plus a surrounding prefetch ring. */
-  const load = useCallback(() => {
-    const map = mapRef.current;
-    const cache = cacheRef.current;
-    if (!map || !cache) return;
-    if (map.getZoom() < 12) {
-      setStatus("zoom");
-      return;
+    const filter = [
+      "all",
+      PATH_FILTER,
+      ["in", KIND_EXPRESSION, ["literal", active]],
+    ] as unknown as maplibregl.FilterSpecification;
+    for (const id of ["row-casing", "row-lines", "row-hit"]) {
+      if (map.getLayer(id)) map.setFilter(id, filter);
     }
-    const bbox = viewBbox();
-    if (!bbox) return;
-    // Wider ring when zoomed in (small tiles) so drags land on already-fetched data.
-    cache.request(bbox, map.getZoom() >= 14 ? 2 : 1);
-    render();
-  }, [render, viewBbox]);
-
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
-    cacheRef.current = new RowTileCache(
-      (s: CacheStats) => {
-        setStatus((prev) => (prev === "zoom" && (mapRef.current?.getZoom() ?? 0) < 12
-          ? "zoom"
-          : s.pending > 0
-            ? "loading"
-            : "idle"));
-      },
-      () => render(),
-    );
     const map = new maplibregl.Map({
-
       container: containerRef.current,
       style: BASE_STYLE,
       center: WELWYN,
@@ -134,7 +99,8 @@ export default function RowMapView() {
       pitchWithRotate: false,
       touchPitch: false,
       clickTolerance: 6,
-cooperativeGestures: false,
+      cooperativeGestures: false,
+      fadeDuration: 0,
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
@@ -144,33 +110,36 @@ cooperativeGestures: false,
     map.touchZoomRotate.enable({ around: "center" });
     map.keyboard.enable();
 
-
     map.on("load", () => {
-      map.addSource("row", { type: "geojson", data: EMPTY as unknown as FeatureCollection });
-      const colorExpr: unknown = [
+      const color = [
         "match",
-        ["get", "kind"],
+        KIND_EXPRESSION,
         ...KIND_ORDER.flatMap((k) => [k, KIND_META[k].color]),
-        "#8a8377",
-      ];
+        KIND_META.other_path.color,
+      ] as unknown as maplibregl.DataDrivenPropertyValueSpecification<string>;
+
       map.addLayer({
         id: "row-casing",
         type: "line",
-        source: "row",
+        source: "paths",
+        "source-layer": "transportation",
+        minzoom: 11,
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": "#ffffff",
-          "line-opacity": 0.85,
+          "line-opacity": 0.9,
           "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 17, 11],
         },
       });
       map.addLayer({
         id: "row-lines",
         type: "line",
-        source: "row",
+        source: "paths",
+        "source-layer": "transportation",
+        minzoom: 11,
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
-          "line-color": colorExpr as maplibregl.DataDrivenPropertyValueSpecification<string>,
+          "line-color": color,
           "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 17, 6],
           "line-dasharray": [1.8, 1.1],
         },
@@ -178,17 +147,46 @@ cooperativeGestures: false,
       map.addLayer({
         id: "row-hit",
         type: "line",
-        source: "row",
-        paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 22 },
+        source: "paths",
+        "source-layer": "transportation",
+        minzoom: 11,
+        paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 24 },
       });
 
       applyFilter(enabledRef.current);
-      void load();
+      setReady(true);
 
-      map.on("click", "row-hit", (e: MapMouseEvent & { features?: Array<{ properties: unknown }> }) => {
+      map.on("click", "row-hit", (e: MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
         const f = e.features?.[0];
         if (!f) return;
-        setSelected(f.properties as unknown as RowFeatureProps);
+        const p = (f.properties ?? {}) as Record<string, unknown>;
+        // Names live in a separate tile layer; look one up at the tap point.
+        let name: string | null = null;
+        try {
+          const named = map.queryRenderedFeatures(
+            [
+              [e.point.x - 12, e.point.y - 12],
+              [e.point.x + 12, e.point.y + 12],
+            ],
+            { layers: [] },
+          );
+          const hit = named.find(
+            (n) =>
+              (n as unknown as { sourceLayer?: string }).sourceLayer === "transportation_name" &&
+              typeof n.properties?.["name"] === "string",
+          );
+          name = (hit?.properties?.["name"] as string) ?? null;
+        } catch {
+          name = null;
+        }
+        setSelected({
+          kind: classifyTileFeature(p),
+          name,
+          surface: (p["surface"] as string) ?? null,
+          foot: (p["foot"] as string) ?? null,
+          horse: (p["horse"] as string) ?? null,
+          bicycle: (p["bicycle"] as string) ?? null,
+        });
       });
       map.on("mouseenter", "row-hit", () => {
         map.getCanvas().style.cursor = "pointer";
@@ -202,34 +200,12 @@ cooperativeGestures: false,
     ro.observe(containerRef.current);
     requestAnimationFrame(() => map.resize());
 
-    // Prefetch continuously while dragging (throttled), plus a final pass on moveend.
-    let lastMove = 0;
-    const onMove = () => {
-      const now = Date.now();
-      if (now - lastMove < 450) return;
-      lastMove = now;
-      load();
-    };
-    let t: ReturnType<typeof setTimeout>;
-    const onMoveEnd = () => {
-      clearTimeout(t);
-      t = setTimeout(() => load(), 200);
-    };
-    map.on("move", onMove);
-    map.on("moveend", onMoveEnd);
-
     return () => {
-      clearTimeout(t);
       ro.disconnect();
-      map.off("move", onMove);
-      map.off("moveend", onMoveEnd);
-      cacheRef.current?.dispose();
-      cacheRef.current = null;
       map.remove();
       mapRef.current = null;
     };
-  }, [applyFilter, load, render]);
-
+  }, [applyFilter]);
 
   const toggle = (kind: RowKind) => {
     const next = { ...enabled, [kind]: !enabled[kind] };
@@ -268,10 +244,7 @@ cooperativeGestures: false,
       const results = (await res.json()) as Array<{ lat: string; lon: string }>;
       const hit = results[0];
       if (hit && mapRef.current) {
-        mapRef.current.easeTo({
-          center: [parseFloat(hit.lon), parseFloat(hit.lat)],
-          zoom: 14,
-        });
+        mapRef.current.easeTo({ center: [parseFloat(hit.lon), parseFloat(hit.lat)], zoom: 14.5 });
       }
     } catch (err) {
       console.error(err);
@@ -314,9 +287,13 @@ cooperativeGestures: false,
             <LocateIcon />
           </button>
         </div>
-        <div className="mx-auto mt-2 flex max-w-xl justify-center">
-          <StatusPill status={status} count={count} onRetry={() => void load()} />
-        </div>
+        {!ready && (
+          <div className="mx-auto mt-2 flex max-w-xl justify-center">
+            <span className="rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-float backdrop-blur">
+              Preparing map…
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Selected path card */}
@@ -327,20 +304,21 @@ cooperativeGestures: false,
               <div>
                 <span
                   className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide"
-                  style={{ color: KIND_META[selected.kind]?.color }}
+                  style={{ color: KIND_META[selected.kind].color }}
                 >
                   <span
                     className="h-1 w-6 rounded-full"
-                    style={{ backgroundColor: KIND_META[selected.kind]?.color }}
+                    style={{ backgroundColor: KIND_META[selected.kind].color }}
                   />
-                  {KIND_META[selected.kind]?.label ?? "Path"}
+                  {KIND_META[selected.kind].label}
                 </span>
                 <h2 className="font-display mt-1 text-lg leading-tight">
-                  {selected.name ?? selected.ref ?? "Unnamed right of way"}
+                  {selected.name ?? "Unnamed path"}
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {selected.ref ? `Path ref ${selected.ref} · ` : ""}
                   {selected.surface ? `Surface: ${selected.surface}` : "Surface not recorded"}
+                  {selected.horse === "designated" ? " · horses permitted" : ""}
+                  {selected.bicycle === "designated" ? " · cycling permitted" : ""}
                 </p>
               </div>
               <button
@@ -351,14 +329,6 @@ cooperativeGestures: false,
                 ✕
               </button>
             </div>
-            <a
-              href={`https://www.openstreetmap.org/way/${selected.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-block text-xs font-medium text-primary underline underline-offset-4"
-            >
-              View source data on OpenStreetMap
-            </a>
           </div>
         </div>
       )}
@@ -405,7 +375,12 @@ cooperativeGestures: false,
                       className="h-1.5 w-8 shrink-0 rounded-full"
                       style={{ backgroundColor: KIND_META[kind].color }}
                     />
-                    <span className="flex-1 text-sm font-medium">{KIND_META[kind].label}</span>
+                    <span className="flex-1">
+                      <span className="block text-sm font-medium">{KIND_META[kind].label}</span>
+                      <span className="block text-[11px] text-muted-foreground">
+                        {KIND_META[kind].hint}
+                      </span>
+                    </span>
                     <span
                       className={cn(
                         "grid size-5 place-items-center rounded-md border text-[10px]",
@@ -421,44 +396,13 @@ cooperativeGestures: false,
               ))}
             </ul>
             <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-              Path data from OpenStreetMap contributors, rendered live for the area you are viewing.
-              Always check signage on the ground; OSM data is community maintained and not the
-              definitive map.
+              Path data from OpenStreetMap contributors via pre-built vector tiles. Always check
+              signage on the ground; OSM is community maintained and not the definitive map.
             </p>
           </div>
         </div>
       </div>
     </div>
-  );
-}
-
-function StatusPill({
-  status,
-  count,
-  onRetry,
-}: {
-  status: Status;
-  count: number;
-  onRetry: () => void;
-}) {
-  const text =
-    status === "loading"
-      ? count > 0
-        ? `${count} paths in view · loading nearby…`
-        : "Loading paths…"
-      : status === "zoom"
-        ? "Zoom in to load paths"
-        : status === "error"
-          ? "Couldn't load paths — tap to retry"
-          : `${count} paths in view`;
-  return (
-    <button
-      type="button"
-      onClick={onRetry}
-      className="pointer-events-auto rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-float backdrop-blur"
-    >
-      {text}
-    </button>
   );
 }
 
