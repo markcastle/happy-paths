@@ -239,6 +239,11 @@ export default function RowMapView() {
 
       applyFilter(enabledRef.current);
       setReady(true);
+      if (!autoLocatedRef.current) {
+        autoLocatedRef.current = true;
+        requestGeolocation(true);
+      }
+
 
       map.on("click", "row-hit", (e: MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
         const f = e.features?.[0];
