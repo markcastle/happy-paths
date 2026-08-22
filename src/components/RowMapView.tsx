@@ -82,6 +82,57 @@ export default function RowMapView() {
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
 
+  // Offline map storage
+  const [canOffline, setCanOffline] = useState(false);
+  const [stats, setStats] = useState<{ tiles: number; bytes: number }>({ tiles: 0, bytes: 0 });
+  const [progress, setProgress] = useState<DownloadProgress | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const [online, setOnline] = useState(true);
+
+  useEffect(() => {
+    if (!offlineSupported()) return;
+    setCanOffline(true);
+    setOnline(navigator.onLine);
+    void registerTileWorker().then(() => offlineStats().then(setStats));
+    const up = () => setOnline(navigator.onLine);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", up);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", up);
+    };
+  }, []);
+
+  const saveArea = async () => {
+    const map = mapRef.current;
+    if (!map || progress) return;
+    const b = map.getBounds();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setProgress({ done: 0, total: 0 });
+    try {
+      const urls = await planArea(
+        { west: b.getWest(), south: b.getSouth(), east: b.getEast(), north: b.getNorth() },
+        map.getZoom(),
+      );
+      setProgress({ done: 0, total: urls.length });
+      await downloadTiles(urls, setProgress, controller.signal);
+      setStats(await offlineStats());
+    } catch (err) {
+      console.error(err);
+    } finally {
+      abortRef.current = null;
+      setProgress(null);
+    }
+  };
+
+  const cancelSave = () => abortRef.current?.abort();
+
+  const clearOffline = async () => {
+    await clearOfflineTiles();
+    setStats(await offlineStats());
+  };
+
   const applyFilter = useCallback((next: Record<RowKind, boolean>) => {
     const map = mapRef.current;
     if (!map || !map.getLayer("row-lines")) return;
