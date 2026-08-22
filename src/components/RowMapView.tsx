@@ -96,6 +96,9 @@ export default function RowMapView() {
   const abortRef = useRef<AbortController | null>(null);
   const [online, setOnline] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [autoLocating, setAutoLocating] = useState(false);
+  const autoLocatedRef = useRef(false);
+
 
   useEffect(() => {
     if (!offlineSupported()) return;
@@ -185,6 +188,8 @@ export default function RowMapView() {
     });
     mapRef.current = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+
+
     map.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");
     map.touchZoomRotate.disableRotation();
     map.dragPan.enable({ linearity: 0.3, maxSpeed: 1400, deceleration: 2500 });
@@ -236,6 +241,11 @@ export default function RowMapView() {
 
       applyFilter(enabledRef.current);
       setReady(true);
+      if (!autoLocatedRef.current) {
+        autoLocatedRef.current = true;
+        requestGeolocation(true);
+      }
+
 
       map.on("click", "row-hit", (e: MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
         const f = e.features?.[0];
@@ -294,8 +304,12 @@ export default function RowMapView() {
     applyFilter(next);
   };
 
-  const locate = () => {
-    if (!navigator.geolocation) return;
+  const requestGeolocation = (isAuto = false) => {
+    if (!navigator.geolocation) {
+      if (isAuto) setAutoLocating(false);
+      return;
+    }
+    if (isAuto) setAutoLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const map = mapRef.current;
@@ -307,11 +321,16 @@ export default function RowMapView() {
           "size-4 rounded-full bg-primary ring-4 ring-primary/25 border-2 border-card shadow";
         locateMarker.current = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
         map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 15) });
+        if (isAuto) setAutoLocating(false);
       },
-      (err) => console.warn(err),
-      { enableHighAccuracy: true, timeout: 10000 },
+      (err) => {
+        console.warn(err);
+        if (isAuto) setAutoLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: isAuto ? 7000 : 10000 },
     );
   };
+
 
   const runSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -361,12 +380,13 @@ export default function RowMapView() {
           </form>
           <button
             type="button"
-            onClick={locate}
+            onClick={() => requestGeolocation(false)}
             aria-label="Find my location"
             className="grid size-11 shrink-0 place-items-center rounded-full border border-border bg-card/95 text-primary shadow-float backdrop-blur active:scale-95"
           >
             <LocateIcon />
           </button>
+
         </div>
         {!ready && (
           <div className="mx-auto mt-2 flex max-w-xl justify-center">
@@ -375,6 +395,14 @@ export default function RowMapView() {
             </span>
           </div>
         )}
+        {autoLocating && (
+          <div className="mx-auto mt-2 flex max-w-xl justify-center">
+            <span className="rounded-full border border-border bg-card/90 px-3 py-1 text-[11px] font-medium text-primary shadow-float backdrop-blur">
+              Finding your location…
+            </span>
+          </div>
+        )}
+
       </div>
 
       {/* Selected path card */}
