@@ -96,6 +96,9 @@ export default function RowMapView() {
   const abortRef = useRef<AbortController | null>(null);
   const [online, setOnline] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [autoLocating, setAutoLocating] = useState(false);
+  const autoLocatedRef = useRef(false);
+
 
   useEffect(() => {
     if (!offlineSupported()) return;
