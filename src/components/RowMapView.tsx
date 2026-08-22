@@ -14,7 +14,9 @@ import { cn } from "@/lib/utils";
 import {
   clearOfflineTiles,
   downloadTiles,
+  formatAge,
   formatBytes,
+  pruneOfflineTiles,
   offlineStats,
   offlineSupported,
   planArea,
@@ -84,7 +86,12 @@ export default function RowMapView() {
 
   // Offline map storage
   const [canOffline, setCanOffline] = useState(false);
-  const [stats, setStats] = useState<{ tiles: number; bytes: number }>({ tiles: 0, bytes: 0 });
+  const [stats, setStats] = useState<{
+    tiles: number;
+    bytes: number;
+    oldest: number | null;
+    stale: number;
+  }>({ tiles: 0, bytes: 0, oldest: null, stale: 0 });
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const [online, setOnline] = useState(true);
@@ -93,7 +100,10 @@ export default function RowMapView() {
     if (!offlineSupported()) return;
     setCanOffline(true);
     setOnline(navigator.onLine);
-    void registerTileWorker().then(() => offlineStats().then(setStats));
+    void registerTileWorker()
+      .then(() => pruneOfflineTiles())
+      .then(() => offlineStats())
+      .then(setStats);
     const up = () => setOnline(navigator.onLine);
     window.addEventListener("online", up);
     window.addEventListener("offline", up);
@@ -464,7 +474,9 @@ export default function RowMapView() {
                     <p className="text-sm font-medium">Offline maps</p>
                     <p className="text-[11px] text-muted-foreground">
                       {stats.tiles > 0
-                        ? `${stats.tiles.toLocaleString()} tiles saved · ${formatBytes(stats.bytes)}`
+                        ? `${stats.tiles.toLocaleString()} tiles · ${formatBytes(stats.bytes)}${
+                            stats.oldest ? ` · ${formatAge(stats.oldest)}` : ""
+                          }`
                         : "Save the area on screen to use it without signal"}
                     </p>
                   </div>
@@ -518,7 +530,8 @@ export default function RowMapView() {
                 )}
                 <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
                   Saves the current view and a couple of zoom levels in. Zoom out first for a bigger
-                  area — larger areas take longer and use more storage.
+                  area — larger areas take longer and use more storage. Saved tiles refresh
+                  automatically after 30 days, and the oldest are removed once storage is full.
                 </p>
               </div>
             )}
