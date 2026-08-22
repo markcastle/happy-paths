@@ -104,9 +104,9 @@ export default function RowMapView() {
         }
       }
       if (ctrl.signal.aborted) return;
-      (map.getSource("row") as maplibregl.GeoJSONSource | undefined)?.setData(
-        data as unknown as FeatureCollection,
-      );
+      const src = map.getSource("row") as maplibregl.GeoJSONSource | undefined;
+      console.log("[row] loaded", data.features.length, "source?", !!src, "same map?", map === (window as unknown as { __map?: unknown }).__map);
+      src?.setData(data as unknown as FeatureCollection);
       setCount(data.features.length);
       setStatus("idle");
     } catch (err) {
