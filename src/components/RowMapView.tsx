@@ -97,6 +97,7 @@ export default function RowMapView() {
   const [online, setOnline] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [autoLocating, setAutoLocating] = useState(false);
+  const [zoomedOut, setZoomedOut] = useState(false);
   const autoLocatedRef = useRef(false);
 
 
