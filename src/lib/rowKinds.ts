@@ -16,27 +16,27 @@ export const KIND_META: Record<RowKind, { label: string; hint: string; color: st
   footpath: {
     label: "Footpath",
     hint: "Walkers only",
-    color: "hsl(28 88% 52%)",
+    color: "hsl(28 90% 46%)",
   },
   bridleway: {
     label: "Bridleway",
     hint: "Walk, horse, cycle",
-    color: "hsl(268 52% 55%)",
+    color: "hsl(268 70% 48%)",
   },
   cycleway: {
     label: "Cycleway",
     hint: "Cycle route",
-    color: "hsl(198 82% 42%)",
+    color: "hsl(198 90% 38%)",
   },
   track: {
     label: "Track / byway",
     hint: "Farm and green lanes",
-    color: "hsl(120 30% 34%)",
+    color: "hsl(120 45% 30%)",
   },
   other_path: {
     label: "Other paths",
     hint: "Permissive and unclassified",
-    color: "hsl(35 12% 45%)",
+    color: "hsl(35 18% 40%)",
   },
 };
 

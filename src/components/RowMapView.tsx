@@ -214,8 +214,8 @@ export default function RowMapView() {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": "#ffffff",
-          "line-opacity": 0.95,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 14],
+          "line-opacity": 0.98,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 10, 14, 16, 17, 24],
         },
       });
       map.addLayer({
@@ -227,8 +227,8 @@ export default function RowMapView() {
         layout: { "line-cap": "butt", "line-join": "round" },
         paint: {
           "line-color": color,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8],
-          "line-dasharray": [1.6, 0.9],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 14, 10, 17, 16],
+          "line-dasharray": [1.8, 1.0],
         },
       });
       map.addLayer({
@@ -237,7 +237,7 @@ export default function RowMapView() {
         source: "paths",
         "source-layer": "transportation",
         minzoom: 12,
-        paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 24 },
+        paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 32 },
       });
 
       applyFilter(enabledRef.current);
