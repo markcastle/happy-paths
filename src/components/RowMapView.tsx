@@ -302,8 +302,12 @@ export default function RowMapView() {
     applyFilter(next);
   };
 
-  const locate = () => {
-    if (!navigator.geolocation) return;
+  const requestGeolocation = (isAuto = false) => {
+    if (!navigator.geolocation) {
+      if (isAuto) setAutoLocating(false);
+      return;
+    }
+    if (isAuto) setAutoLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const map = mapRef.current;
@@ -315,11 +319,16 @@ export default function RowMapView() {
           "size-4 rounded-full bg-primary ring-4 ring-primary/25 border-2 border-card shadow";
         locateMarker.current = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
         map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 15) });
+        if (isAuto) setAutoLocating(false);
       },
-      (err) => console.warn(err),
-      { enableHighAccuracy: true, timeout: 10000 },
+      (err) => {
+        console.warn(err);
+        if (isAuto) setAutoLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: isAuto ? 7000 : 10000 },
     );
   };
+
 
   const runSearch = async (e: React.FormEvent) => {
     e.preventDefault();
