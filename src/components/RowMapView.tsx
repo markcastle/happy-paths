@@ -443,7 +443,9 @@ function StatusPill({
 }) {
   const text =
     status === "loading"
-      ? "Loading paths…"
+      ? count > 0
+        ? `${count} paths in view · loading nearby…`
+        : "Loading paths…"
       : status === "zoom"
         ? "Zoom in to load paths"
         : status === "error"
