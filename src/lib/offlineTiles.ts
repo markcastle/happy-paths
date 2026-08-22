@@ -117,6 +117,7 @@ export async function downloadTiles(
   urls: string[],
   onProgress: (p: DownloadProgress) => void,
   signal?: AbortSignal,
+  force = false,
 ): Promise<number> {
   const cache = await caches.open(TILE_CACHE);
   let done = 0;
@@ -131,8 +132,12 @@ export async function downloadTiles(
       if (!url) return;
       try {
         const existing = await cache.match(url);
-        if (!existing || isStale(existing)) {
-          const res = await fetch(url, { mode: "cors", signal: signal ?? null });
+        if (force || !existing || isStale(existing)) {
+          const res = await fetch(url, {
+            mode: "cors",
+            cache: force ? "reload" : "default",
+            signal: signal ?? null,
+          });
           if (res.ok) {
             await cache.put(url, stamp(res));
             stored++;
