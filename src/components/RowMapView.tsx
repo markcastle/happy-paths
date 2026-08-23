@@ -112,7 +112,6 @@ export default function RowMapView() {
   const [zoomedOut, setZoomedOut] = useState(false);
   const [visiblePathCount, setVisiblePathCount] = useState(0);
   const autoLocatedRef = useRef(false);
-  const pathRetryRef = useRef<number | null>(null);
 
 
   useEffect(() => {
@@ -313,26 +312,12 @@ export default function RowMapView() {
       });
     });
 
-    // A failed third-party vector request must not permanently blank the
-    // overlay. MapLibre will retry after the tile URL changes; the query is
-    // only varied after an actual source error, never during normal panning.
-    map.on("error", (event) => {
-      const sourceId = (event as unknown as { sourceId?: string }).sourceId;
-      if (sourceId !== "paths" || pathRetryRef.current !== null) return;
-      pathRetryRef.current = window.setTimeout(() => {
-        pathRetryRef.current = null;
-        const source = map.getSource("paths") as maplibregl.VectorTileSource | undefined;
-        source?.setTiles([`${VECTOR_TILE_TEMPLATE}?retry=${Date.now()}`]);
-      }, 1200);
-    });
-
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(containerRef.current);
     requestAnimationFrame(() => map.resize());
 
     return () => {
       ro.disconnect();
-      if (pathRetryRef.current !== null) window.clearTimeout(pathRetryRef.current);
       map.remove();
       mapRef.current = null;
     };
