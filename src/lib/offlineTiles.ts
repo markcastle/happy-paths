@@ -3,7 +3,7 @@
  * the map still works with no signal. A service worker serves them back.
  */
 
-export const TILE_CACHE = "waymark-basemap-v3";
+export const TILE_CACHE = "waymark-basemap-v4";
 
 /** Saved tiles are refreshed after this long, and the cache is capped. */
 export const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
