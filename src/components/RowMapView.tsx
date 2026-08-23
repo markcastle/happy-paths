@@ -79,7 +79,7 @@ export default function RowMapView() {
     bridleway: true,
     cycleway: true,
     track: true,
-    other_path: false,
+    other_path: true,
   });
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
@@ -98,6 +98,7 @@ export default function RowMapView() {
   const [refreshing, setRefreshing] = useState(false);
   const [autoLocating, setAutoLocating] = useState(false);
   const [zoomedOut, setZoomedOut] = useState(false);
+  const [visiblePathCount, setVisiblePathCount] = useState(0);
   const autoLocatedRef = useRef(false);
 
 
@@ -214,8 +215,8 @@ export default function RowMapView() {
         layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": "#ffffff",
-          "line-opacity": 0.98,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 10, 14, 16, 17, 24],
+          "line-opacity": 1,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 8, 14, 11, 17, 17],
         },
       });
       map.addLayer({
@@ -224,11 +225,11 @@ export default function RowMapView() {
         source: "paths",
         "source-layer": "transportation",
         minzoom: 12,
-        layout: { "line-cap": "butt", "line-join": "round" },
+        layout: { "line-cap": "round", "line-join": "round" },
         paint: {
           "line-color": color,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 14, 10, 17, 16],
-          "line-dasharray": [1.8, 1.0],
+          "line-opacity": 1,
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 14, 7, 17, 11],
         },
       });
       map.addLayer({
@@ -241,9 +242,19 @@ export default function RowMapView() {
       });
 
       applyFilter(enabledRef.current);
+      const updateVisiblePathCount = () => {
+        const features = map.queryRenderedFeatures({ layers: ["row-lines"] });
+        const unique = new Set(features.map((feature, index) => feature.id ?? `${feature.tile?.z}/${feature.tile?.x}/${feature.tile?.y}/${index}`));
+        setVisiblePathCount(unique.size);
+      };
       setReady(true);
       setZoomedOut(map.getZoom() < 13.5);
-      map.on("zoomend", () => setZoomedOut(map.getZoom() < 13.5));
+      map.on("idle", updateVisiblePathCount);
+      map.on("moveend", updateVisiblePathCount);
+      map.on("zoomend", () => {
+        setZoomedOut(map.getZoom() < 13.5);
+        updateVisiblePathCount();
+      });
       if (!autoLocatedRef.current) {
         autoLocatedRef.current = true;
         requestGeolocation(true);
@@ -456,8 +467,8 @@ export default function RowMapView() {
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
         <div
           className={cn(
-            "pointer-events-auto relative mx-auto max-w-xl rounded-t-3xl border border-b-0 border-border bg-card shadow-sheet transition-transform duration-300",
-            sheetOpen ? "translate-y-0" : "translate-y-[calc(100%-5.5rem)]",
+             "pointer-events-auto relative mx-auto max-w-xl rounded-t-3xl border border-b-0 border-border bg-card shadow-sheet transition-transform duration-300",
+             sheetOpen ? "translate-y-0" : "translate-y-[calc(100%-7.25rem)]",
           )}
         >
           <button
@@ -469,8 +480,22 @@ export default function RowMapView() {
             <div className="flex-1 text-left">
               <p className="font-display text-base leading-tight">Paths shown</p>
               <p className="text-xs text-muted-foreground">
-                {activeCount} of {KIND_ORDER.length} categories · tap to {sheetOpen ? "hide" : "change"}
+                 {ready
+                   ? visiblePathCount > 0
+                     ? `${visiblePathCount} mapped path${visiblePathCount === 1 ? "" : "s"} in view`
+                     : "No mapped paths in this view"
+                   : "Preparing path overlay…"}
               </p>
+               <div className="mt-2 flex items-center gap-1.5" aria-label="Path colour key">
+                 {KIND_ORDER.filter((kind) => enabled[kind]).map((kind) => (
+                   <span
+                     key={kind}
+                     className="h-1.5 min-w-5 flex-1 rounded-full"
+                     style={{ backgroundColor: KIND_META[kind].color }}
+                     title={KIND_META[kind].label}
+                   />
+                 ))}
+               </div>
             </div>
             <span className={cn("text-muted-foreground transition-transform", sheetOpen && "rotate-180")}>
               ▲
