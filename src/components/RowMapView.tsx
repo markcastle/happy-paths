@@ -244,8 +244,7 @@ export default function RowMapView() {
       applyFilter(enabledRef.current);
       const updateVisiblePathCount = () => {
         const features = map.queryRenderedFeatures({ layers: ["row-lines"] });
-        const unique = new Set(features.map((feature, index) => feature.id ?? `${feature.tile?.z}/${feature.tile?.x}/${feature.tile?.y}/${index}`));
-        setVisiblePathCount(unique.size);
+        setVisiblePathCount(features.length);
       };
       setReady(true);
       setZoomedOut(map.getZoom() < 13.5);
