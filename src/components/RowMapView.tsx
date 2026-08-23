@@ -109,9 +109,9 @@ export default function RowMapView() {
   const [online, setOnline] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [autoLocating, setAutoLocating] = useState(false);
+  const [initialCenter, setInitialCenter] = useState<[number, number] | null>(null);
   const [zoomedOut, setZoomedOut] = useState(false);
   const [visiblePathCount, setVisiblePathCount] = useState(0);
-  const autoLocatedRef = useRef(false);
 
 
   useEffect(() => {
@@ -185,12 +185,37 @@ export default function RowMapView() {
   }, []);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    if (!navigator.geolocation) {
+      setInitialCenter(WELWYN);
+      return;
+    }
+    let active = true;
+    setAutoLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        if (!active) return;
+        setInitialCenter([position.coords.longitude, position.coords.latitude]);
+        setAutoLocating(false);
+      },
+      () => {
+        if (!active) return;
+        setInitialCenter(WELWYN);
+        setAutoLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 5 * 60 * 1000 },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current || !initialCenter) return;
     const map = new maplibregl.Map({
       container: containerRef.current,
       style: BASE_STYLE,
-      center: WELWYN,
-      zoom: 14.6,
+      center: initialCenter,
+      zoom: initialCenter === WELWYN ? 14.6 : 15,
       attributionControl: { compact: true },
       dragPan: true,
       dragRotate: false,
@@ -266,9 +291,11 @@ export default function RowMapView() {
         setZoomedOut(map.getZoom() < 13.5);
         updateVisiblePathCount();
       });
-      if (!autoLocatedRef.current) {
-        autoLocatedRef.current = true;
-        requestGeolocation(true);
+      if (initialCenter !== WELWYN) {
+        const el = document.createElement("div");
+        el.className =
+          "size-4 rounded-full bg-primary ring-4 ring-primary/25 border-2 border-card shadow";
+        locateMarker.current = new maplibregl.Marker({ element: el }).setLngLat(initialCenter).addTo(map);
       }
 
 
@@ -321,7 +348,7 @@ export default function RowMapView() {
       map.remove();
       mapRef.current = null;
     };
-  }, [applyFilter]);
+  }, [applyFilter, initialCenter]);
 
   const toggle = (kind: RowKind) => {
     const next = { ...enabled, [kind]: !enabled[kind] };
