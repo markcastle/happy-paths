@@ -3,7 +3,7 @@
  * the map still works with no signal. A service worker serves them back.
  */
 
-export const TILE_CACHE = "waymark-tiles-v2";
+export const TILE_CACHE = "waymark-basemap-v3";
 
 /** Saved tiles are refreshed after this long, and the cache is capped. */
 export const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -32,8 +32,6 @@ function isStale(res: Response | undefined) {
 }
 
 const RASTER_TEMPLATE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const VECTOR_TILEJSON = "https://tiles.openfreemap.org/planet";
-const VECTOR_MAXZOOM = 14;
 
 export interface Bounds {
   west: number;
@@ -86,15 +84,6 @@ function expand(template: string, z: number, x: number, y: number) {
     .replace("{y}", String(y));
 }
 
-let vectorTemplate: string | null = null;
-async function getVectorTemplate() {
-  if (vectorTemplate) return vectorTemplate;
-  const res = await fetch(VECTOR_TILEJSON);
-  const json = (await res.json()) as { tiles?: string[] };
-  vectorTemplate = json.tiles?.[0] ?? null;
-  return vectorTemplate;
-}
-
 /** Build the list of tile URLs needed to use `bounds` offline around `zoom`. */
 export async function planArea(bounds: Bounds, zoom: number): Promise<string[]> {
   const base = Math.round(zoom);
@@ -107,13 +96,6 @@ export async function planArea(bounds: Bounds, zoom: number): Promise<string[]> 
     for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(expand(RASTER_TEMPLATE, z, x, y));
   }
 
-  const vt = await getVectorTemplate();
-  if (vt) {
-    for (let z = Math.max(10, base - 1); z <= VECTOR_MAXZOOM; z++) {
-      const { x0, x1, y0, y1 } = tileRange(bounds, z);
-      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) urls.push(expand(vt, z, x, y));
-    }
-  }
   return urls;
 }
 
