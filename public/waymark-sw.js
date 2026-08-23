@@ -1,6 +1,6 @@
 /* Waymark offline tile cache service worker. */
-const CACHE = "waymark-tiles-v2";
-const OLD_CACHES = ["waymark-tiles-v1"];
+const CACHE = "waymark-basemap-v3";
+const OLD_CACHES = ["waymark-tiles-v1", "waymark-tiles-v2"];
 
 /* Saved tiles are refreshed after this long, and the cache never grows past
    MAX_TILES entries (oldest are dropped first). */
@@ -10,7 +10,6 @@ const STAMP = "x-waymark-cached";
 
 const TILE_HOSTS = [
   "tile.openstreetmap.org",
-  "tiles.openfreemap.org",
   "demotiles.maplibre.org",
 ];
 

@@ -216,7 +216,7 @@ export default function RowMapView() {
         paint: {
           "line-color": "#ffffff",
           "line-opacity": 1,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 8, 14, 11, 17, 17],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 14, 8, 17, 12],
         },
       });
       map.addLayer({
@@ -229,7 +229,7 @@ export default function RowMapView() {
         paint: {
           "line-color": color,
           "line-opacity": 1,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 14, 7, 17, 11],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 14, 5, 17, 8],
         },
       });
       map.addLayer({
@@ -549,7 +549,7 @@ export default function RowMapView() {
                         ? `${stats.tiles.toLocaleString()} tiles · ${formatBytes(stats.bytes)}${
                             stats.oldest ? ` · ${formatAge(stats.oldest)}` : ""
                           }`
-                        : "Save the area on screen to use it without signal"}
+                        : "Save the background map on screen for poor signal"}
                     </p>
                   </div>
                   {!online && (
@@ -610,8 +610,8 @@ export default function RowMapView() {
                   </div>
                 )}
                 <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-                  Saves the current view and a couple of zoom levels in. Zoom out first for a bigger
-                  area — larger areas take longer and use more storage. Saved tiles refresh
+                  Saves the background map for the current view and a couple of zoom levels in.
+                  Zoom out first for a bigger area — larger areas take longer and use more storage. Saved tiles refresh
                   automatically after 30 days, and the oldest are removed once storage is full.
                 </p>
               </div>
