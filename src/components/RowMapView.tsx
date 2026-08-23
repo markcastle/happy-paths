@@ -266,10 +266,11 @@ export default function RowMapView() {
         setZoomedOut(map.getZoom() < 13.5);
         updateVisiblePathCount();
       });
-      if (!autoLocatedRef.current) {
-        autoLocatedRef.current = true;
-        requestGeolocation(true);
-      }
+      // The map must not be moved after its first paint. A delayed GPS
+      // callback used to call jumpTo here, replacing the working path tiles
+      // several seconds after load. Initial location is resolved separately;
+      // the locate control remains available for deliberate repositioning.
+      if (!autoLocatedRef.current) autoLocatedRef.current = true;
 
 
       map.on("click", "row-hit", (e: MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] }) => {
