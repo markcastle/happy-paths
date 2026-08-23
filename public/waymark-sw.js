@@ -1,6 +1,6 @@
 /* Waymark offline tile cache service worker. */
-const CACHE = "waymark-basemap-v3";
-const OLD_CACHES = ["waymark-tiles-v1", "waymark-tiles-v2"];
+const CACHE = "waymark-basemap-v4";
+const OLD_CACHES = ["waymark-tiles-v1", "waymark-tiles-v2", "waymark-basemap-v3"];
 
 /* Saved tiles are refreshed after this long, and the cache never grows past
    MAX_TILES entries (oldest are dropped first). */
@@ -63,7 +63,6 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     await Promise.all(OLD_CACHES.map((name) => caches.delete(name)));
-    await self.clients.claim();
     await prune();
   })());
 });
