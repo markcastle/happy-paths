@@ -26,8 +26,14 @@ import {
 
 const WELWYN: [number, number] = [-0.2, 51.8];
 
-/** Pre-built OpenStreetMap vector tiles — paths draw as fast as the base map. */
-const VECTOR_TILES = "https://tiles.openfreemap.org/planet";
+/**
+ * Pin the actual tile release instead of loading the mutable TileJSON URL.
+ * This avoids a second source/configuration transition after the map has
+ * already painted, which caused the path overlay to disappear on some mobile
+ * browsers.
+ */
+const VECTOR_TILE_TEMPLATE =
+  "https://tiles.openfreemap.org/planet/20260816_080001_pt/{z}/{x}/{y}.pbf";
 
 const BASE_STYLE: StyleSpecification = {
   version: 8,
@@ -41,7 +47,13 @@ const BASE_STYLE: StyleSpecification = {
       attribution:
         '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     },
-    paths: { type: "vector", url: VECTOR_TILES },
+    paths: {
+      type: "vector",
+      tiles: [VECTOR_TILE_TEMPLATE],
+      minzoom: 0,
+      maxzoom: 14,
+      attribution: 'OpenFreeMap © OpenMapTiles Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    },
   },
   layers: [
     { id: "bg", type: "background", paint: { "background-color": "#f4f1e8" } },
@@ -100,6 +112,7 @@ export default function RowMapView() {
   const [zoomedOut, setZoomedOut] = useState(false);
   const [visiblePathCount, setVisiblePathCount] = useState(0);
   const autoLocatedRef = useRef(false);
+  const pathRetryRef = useRef<number | null>(null);
 
 
   useEffect(() => {
@@ -216,7 +229,7 @@ export default function RowMapView() {
         paint: {
           "line-color": "#ffffff",
           "line-opacity": 1,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 14, 8, 17, 12],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 4, 14, 6, 17, 9],
         },
       });
       map.addLayer({
@@ -229,7 +242,7 @@ export default function RowMapView() {
         paint: {
           "line-color": color,
           "line-opacity": 1,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3, 14, 5, 17, 8],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 12, 2, 14, 3.5, 17, 6],
         },
       });
       map.addLayer({
@@ -300,12 +313,26 @@ export default function RowMapView() {
       });
     });
 
+    // A failed third-party vector request must not permanently blank the
+    // overlay. MapLibre will retry after the tile URL changes; the query is
+    // only varied after an actual source error, never during normal panning.
+    map.on("error", (event) => {
+      const sourceId = (event as unknown as { sourceId?: string }).sourceId;
+      if (sourceId !== "paths" || pathRetryRef.current !== null) return;
+      pathRetryRef.current = window.setTimeout(() => {
+        pathRetryRef.current = null;
+        const source = map.getSource("paths") as maplibregl.VectorTileSource | undefined;
+        source?.setTiles([`${VECTOR_TILE_TEMPLATE}?retry=${Date.now()}`]);
+      }, 1200);
+    });
+
     const ro = new ResizeObserver(() => map.resize());
     ro.observe(containerRef.current);
     requestAnimationFrame(() => map.resize());
 
     return () => {
       ro.disconnect();
+      if (pathRetryRef.current !== null) window.clearTimeout(pathRetryRef.current);
       map.remove();
       mapRef.current = null;
     };
@@ -333,7 +360,13 @@ export default function RowMapView() {
         el.className =
           "size-4 rounded-full bg-primary ring-4 ring-primary/25 border-2 border-card shadow";
         locateMarker.current = new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(map);
-        map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 15) });
+        // Do not animate through an intermediate blank map: make the initial
+        // location change in one frame and let its path tiles paint once.
+        if (isAuto) {
+          map.jumpTo({ center: lngLat, zoom: Math.max(map.getZoom(), 15) });
+        } else {
+          map.easeTo({ center: lngLat, zoom: Math.max(map.getZoom(), 15) });
+        }
         if (isAuto) setAutoLocating(false);
       },
       (err) => {
