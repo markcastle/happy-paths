@@ -3,17 +3,22 @@
  * the map still works with no signal. A service worker serves them back.
  */
 
-export const TILE_CACHE = "waymark-tiles-v1";
+export const TILE_CACHE = "waymark-tiles-v2";
 
 /** Saved tiles are refreshed after this long, and the cache is capped. */
 export const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 export const MAX_TILES = 12000;
 const STAMP = "x-waymark-cached";
 
-function stamp(res: Response) {
+async function stamp(res: Response) {
   const headers = new Headers(res.headers);
   headers.set(STAMP, String(Date.now()));
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  // Fetch has already decoded compressed responses. Keeping the original
+  // encoding headers would make cached vector tiles fail on the next load.
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  const body = await res.blob();
+  return new Response(body, { status: res.status, statusText: res.statusText, headers });
 }
 
 function cachedAt(res: Response | undefined) {
@@ -139,7 +144,7 @@ export async function downloadTiles(
             signal: signal ?? null,
           });
           if (res.ok) {
-            await cache.put(url, stamp(res));
+            await cache.put(url, await stamp(res));
             stored++;
           } else if (existing) {
             stored++;

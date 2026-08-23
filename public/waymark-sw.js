@@ -1,5 +1,6 @@
 /* Waymark offline tile cache service worker. */
-const CACHE = "waymark-tiles-v1";
+const CACHE = "waymark-tiles-v2";
+const OLD_CACHES = ["waymark-tiles-v1"];
 
 /* Saved tiles are refreshed after this long, and the cache never grows past
    MAX_TILES entries (oldest are dropped first). */
@@ -16,7 +17,13 @@ const TILE_HOSTS = [
 function stamp(res) {
   const headers = new Headers(res.headers);
   headers.set(STAMP, String(Date.now()));
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  /* Constructing a new Response around an already-decoded cross-origin body
+     while retaining content-encoding/content-length corrupts cached PBFs. */
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  return res.blob().then((body) =>
+    new Response(body, { status: res.status, statusText: res.statusText, headers }),
+  );
 }
 
 function cachedAt(res) {
@@ -56,6 +63,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
+    await Promise.all(OLD_CACHES.map((name) => caches.delete(name)));
     await self.clients.claim();
     await prune();
   })());
@@ -91,7 +99,7 @@ self.addEventListener("fetch", (event) => {
         event.waitUntil(
           fetch(req)
             .then((res) => {
-              if (res && res.ok && res.status === 200) return cache.put(req, stamp(res));
+              if (res && res.ok && res.status === 200) return stamp(res).then((saved) => cache.put(req, saved));
             })
             .catch(() => {}),
         );
@@ -101,8 +109,7 @@ self.addEventListener("fetch", (event) => {
       try {
         const res = await fetch(req);
         if (res && res.ok && res.status === 200) {
-          const copy = stamp(res.clone());
-          cache.put(req, copy).catch(() => {});
+          event.waitUntil(stamp(res.clone()).then((copy) => cache.put(req, copy)).catch(() => {}));
         }
         return res;
       } catch (err) {
