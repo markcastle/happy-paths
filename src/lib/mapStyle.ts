@@ -10,10 +10,12 @@ import type {
 } from "maplibre-gl";
 
 import { KIND_EXPRESSION, KIND_META, KIND_ORDER, type RowKind } from "./rowKinds.ts";
+import { DETAIL_MIN_ZOOM, OVERVIEW_MIN_ZOOM, PATH_TILE_TEMPLATE } from "./pathOverview.ts";
+import type { SourceSpecification } from "maplibre-gl";
 
 export const WELWYN: [number, number] = [-0.2, 51.8];
 
-export const PATH_LAYER_IDS = ["row-casing", "row-lines", "row-hit"] as const;
+export const PATH_LAYER_IDS = ["row-overview-casing", "row-overview-lines", "row-overview-hit", "row-casing", "row-lines", "row-hit"] as const;
 
 export const PATH_SOURCE_ID = "paths";
 
@@ -21,8 +23,7 @@ export const PATH_SOURCE_ID = "paths";
  * Pin the tile release. A mutable TileJSON URL caused a second source
  * transition after first paint and wiped dynamically added overlays.
  */
-const VECTOR_TILE_TEMPLATE =
-  "https://tiles.openfreemap.org/planet/20260816_080001_pt/{z}/{x}/{y}.pbf";
+const VECTOR_TILE_TEMPLATE = PATH_TILE_TEMPLATE;
 
 const PATH_CLASS_FILTER: FilterSpecification = [
   "all",
@@ -40,7 +41,7 @@ const PATH_COLOR: FilterSpecification = [
 const PATH_SOURCE_SPEC = {
   type: "vector" as const,
   tiles: [VECTOR_TILE_TEMPLATE],
-  minzoom: 0,
+  minzoom: DETAIL_MIN_ZOOM,
   maxzoom: 14,
   attribution:
     'OpenFreeMap © OpenMapTiles Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -50,7 +51,7 @@ export interface PathLayerHost {
   getLayer(id: string): unknown;
   addLayer(layer: LayerSpecification): void;
   getSource?(id: string): unknown;
-  addSource?(id: string, source: typeof PATH_SOURCE_SPEC): void;
+  addSource?(id: string, source: SourceSpecification): void;
   setFilter?(id: string, filter: FilterSpecification): void;
 }
 
@@ -81,6 +82,23 @@ export function buildPathFilter(enabled: Record<RowKind, boolean>): FilterSpecif
 export function pathLayerDefinitions(enabled: Record<RowKind, boolean> = defaultEnabledKinds()): LayerSpecification[] {
   const filter = buildPathFilter(enabled);
   return [
+    {
+      id: "row-overview-casing", type: "line", source: "path-overview",
+      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: DETAIL_MIN_ZOOM, filter,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 12, 4] },
+    },
+    {
+      id: "row-overview-lines", type: "line", source: "path-overview",
+      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: DETAIL_MIN_ZOOM, filter,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": PATH_COLOR as unknown as string, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.25, 12, 2] },
+    },
+    {
+      id: "row-overview-hit", type: "line", source: "path-overview",
+      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: DETAIL_MIN_ZOOM, filter,
+      paint: { "line-opacity": 0, "line-width": 16 },
+    },
     {
       id: "row-casing",
       type: "line",
@@ -158,6 +176,7 @@ export function createBaseStyle(): StyleSpecification {
           '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       },
       [PATH_SOURCE_ID]: { ...PATH_SOURCE_SPEC },
+      "path-overview": { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 2, maxzoom: 12 },
     },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": "#f4f1e8" } },
@@ -190,9 +209,17 @@ export function hasPathLayers(map: PathLayerHost): boolean {
  *   boolean: True when the source was added.
  */
 export function ensurePathSource(map: PathLayerHost): boolean {
-  if (map.getSource?.(PATH_SOURCE_ID) || !map.addSource) return false;
-  map.addSource(PATH_SOURCE_ID, { ...PATH_SOURCE_SPEC });
-  return true;
+  if (!map.addSource) return false;
+  let added = false;
+  if (!map.getSource?.(PATH_SOURCE_ID)) {
+    map.addSource(PATH_SOURCE_ID, { ...PATH_SOURCE_SPEC });
+    added = true;
+  }
+  if (!map.getSource?.("path-overview")) {
+    map.addSource("path-overview", { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 2, maxzoom: 12 });
+    added = true;
+  }
+  return added;
 }
 
 /**
@@ -252,7 +279,7 @@ export function keepPathOverlay(
   map: PathLayerHost,
   enabled: Record<RowKind, boolean> = defaultEnabledKinds(),
 ): boolean {
-  const sourceMissing = map.getSource != null && map.getSource(PATH_SOURCE_ID) == null;
+  const sourceMissing = map.getSource != null && (map.getSource(PATH_SOURCE_ID) == null || map.getSource("path-overview") == null);
   if (hasPathLayers(map) && !sourceMissing) return false;
   ensurePathLayers(map, enabled);
   applyPathFilter(map, enabled);

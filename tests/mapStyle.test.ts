@@ -15,7 +15,7 @@ import {
 } from "../src/lib/mapStyle.ts";
 import type { RowKind } from "../src/lib/rowKinds.ts";
 
-function fakeMap(existing: string[] = [], sourceIds: string[] = ["paths"]) {
+function fakeMap(existing: string[] = [], sourceIds: string[] = ["paths", "path-overview"]) {
   const layers = new Map<string, unknown>();
   for (const id of existing) layers.set(id, { id });
   const sources = new Map<string, unknown>();
@@ -144,8 +144,10 @@ describe("keepPathOverlay", () => {
 describe("pathLayerDefinitions", () => {
   it("draws the overlay above a transportation source layer", () => {
     for (const layer of pathLayerDefinitions()) {
-      assert.equal((layer as { source?: string }).source, PATH_SOURCE_ID);
-      assert.equal(layer.minzoom, 12);
+      const overview = layer.id.startsWith("row-overview");
+      assert.equal((layer as { source?: string }).source, overview ? "path-overview" : PATH_SOURCE_ID);
+      assert.equal(layer.minzoom, overview ? 11 : 12);
+      if (overview) assert.equal(layer.maxzoom, 12);
     }
   });
 });

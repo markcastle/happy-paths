@@ -10,6 +10,8 @@ import PathBottomSheet from "@/components/PathBottomSheet";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { KIND_META, classifyTileFeature, type RowKind } from "@/lib/rowKinds";
 import { type LngLat } from "@/lib/geolocationCenter";
+import { createOverviewLoader, DETAIL_MIN_ZOOM, OVERVIEW_MIN_ZOOM } from "@/lib/pathOverview";
+import type { FeatureCollection } from "geojson";
 import {
   WELWYN,
   applyPathFilter,
@@ -179,13 +181,42 @@ export default function RowMapView() {
     map.touchZoomRotate.enable({ around: "center" });
     map.keyboard.enable();
 
+    const loadOverview = createOverviewLoader();
+    let overviewAbort: AbortController | null = null;
+    let overviewTimer: ReturnType<typeof setTimeout> | undefined;
+    let publishTimer: ReturnType<typeof setTimeout> | undefined;
+    let pendingOverview: FeatureCollection | null = null;
+    const publishOverview = () => {
+      publishTimer = undefined;
+      const source = map.getSource<maplibregl.GeoJSONSource>("path-overview");
+      if (source && pendingOverview) source.setData(pendingOverview);
+    };
+    const updateOverview = () => {
+      clearTimeout(overviewTimer);
+      overviewAbort?.abort();
+      if (map.getZoom() < OVERVIEW_MIN_ZOOM || map.getZoom() >= DETAIL_MIN_ZOOM + 0.5) return;
+      overviewTimer = setTimeout(() => {
+        const bounds = map.getBounds();
+        const controller = new AbortController();
+        overviewAbort = controller;
+        void loadOverview(
+          { west: bounds.getWest(), east: bounds.getEast(), north: bounds.getNorth(), south: bounds.getSouth() },
+          controller.signal,
+          (data) => {
+            pendingOverview = data;
+            if (publishTimer === undefined) publishTimer = setTimeout(publishOverview, 200);
+          },
+        );
+      }, 150);
+    };
+
     const updateVisiblePathCount = () => {
       if (!hasPathLayers(map)) {
         restoreOverlay(map);
         return;
       }
       try {
-        const features = map.queryRenderedFeatures({ layers: ["row-lines"] });
+        const features = map.queryRenderedFeatures({ layers: ["row-lines", "row-overview-lines"] });
         setVisiblePathCount(features.length);
       } catch {
         restoreOverlay(map);
@@ -196,7 +227,7 @@ export default function RowMapView() {
       if (!hasPathLayers(map)) restoreOverlay(map);
       let features: maplibregl.MapGeoJSONFeature[] = [];
       try {
-        features = map.queryRenderedFeatures(e.point, { layers: ["row-hit"] });
+        features = map.queryRenderedFeatures(e.point, { layers: ["row-hit", "row-overview-hit"] });
       } catch {
         return;
       }
@@ -235,7 +266,8 @@ export default function RowMapView() {
       styleLoaded.current = true;
       restoreOverlay(map);
       setReady(true);
-      setZoomedOut(map.getZoom() < 13.5);
+      setZoomedOut(map.getZoom() < OVERVIEW_MIN_ZOOM);
+      updateOverview();
       if (pendingCenter.current) applyUserLocation(map, pendingCenter.current);
     });
 
@@ -255,7 +287,7 @@ export default function RowMapView() {
         return;
       }
       try {
-        const hits = map.queryRenderedFeatures(e.point, { layers: ["row-hit"] });
+        const hits = map.queryRenderedFeatures(e.point, { layers: ["row-hit", "row-overview-hit"] });
         map.getCanvas().style.cursor = hits.length ? "pointer" : "";
       } catch {
         map.getCanvas().style.cursor = "";
@@ -263,8 +295,9 @@ export default function RowMapView() {
     });
     map.on("idle", updateVisiblePathCount);
     map.on("moveend", updateVisiblePathCount);
+    map.on("moveend", updateOverview);
     map.on("zoomend", () => {
-      setZoomedOut(map.getZoom() < 13.5);
+      setZoomedOut(map.getZoom() < OVERVIEW_MIN_ZOOM);
       updateVisiblePathCount();
     });
 
@@ -273,6 +306,9 @@ export default function RowMapView() {
     requestAnimationFrame(() => map.resize());
 
     return () => {
+      overviewAbort?.abort();
+      clearTimeout(overviewTimer);
+      clearTimeout(publishTimer);
       ro.disconnect();
       map.remove();
       mapRef.current = null;
