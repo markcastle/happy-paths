@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Waymark — Rights of Way Map",
+  "short_name": "Waymark",
+  "description": "A fast, mobile-first map of public footpaths, bridleways and byways built on open OpenStreetMap data.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f1e8",
+  "theme_color": "#f4f1e8",
+  "categories": ["maps", "navigation", "travel"],
+  "icons": [
+    {
+      "src": "/icons/icon-192-rounded.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512-rounded.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

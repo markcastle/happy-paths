@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { KIND_META, KIND_ORDER, type RowKind } from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
 import type { DownloadProgress } from "@/lib/offlineTiles";
@@ -26,6 +28,10 @@ interface PathBottomSheetProps {
   onRefreshArea: () => void;
   onClearOffline: () => void;
   onCancelSave: () => void;
+  installStandalone: boolean;
+  installBusy: boolean;
+  installHintText: string | null;
+  onInstall: () => void;
 }
 
 export default function PathBottomSheet({
@@ -44,7 +50,13 @@ export default function PathBottomSheet({
   onRefreshArea,
   onClearOffline,
   onCancelSave,
+  installStandalone,
+  installBusy,
+  installHintText,
+  onInstall,
 }: PathBottomSheetProps) {
+  const [showInstallSteps, setShowInstallSteps] = useState(false);
+
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
       <div
@@ -198,6 +210,44 @@ export default function PathBottomSheet({
             </div>
           )}
 
+          <div className="mt-3 rounded-xl border border-border bg-secondary/40 p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium">Home screen</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {installStandalone
+                    ? "Waymark is installed on this device."
+                    : "Open Waymark full-screen from your home screen, with the maps you saved."}
+                </p>
+              </div>
+              {installStandalone && (
+                <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                  Installed
+                </span>
+              )}
+            </div>
+
+            {!installStandalone && (
+              <button
+                onClick={() => {
+                  setShowInstallSteps(true);
+                  onInstall();
+                }}
+                disabled={installBusy}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98] disabled:opacity-60"
+              >
+                <HomeIcon />
+                {installBusy ? "Opening…" : "Add to Home Screen"}
+              </button>
+            )}
+
+            {!installStandalone && showInstallSteps && installHintText && (
+              <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+                {installHintText}
+              </p>
+            )}
+          </div>
+
           <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
             Path data from OpenStreetMap contributors via pre-built vector tiles. Always check
             signage on the ground; OSM is community maintained and not the definitive map.
@@ -205,5 +255,20 @@ export default function PathBottomSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+function HomeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+      <path
+        d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

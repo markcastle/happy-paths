@@ -9,6 +9,7 @@
 - [x] 2026-08-24 — Keep overlay on style.load/styledata/sourcedata and restore after wipes
 
 - [x] 2026-11-30 — No paths at all on preview: MapLibre worker missing from built bundle
+- [x] 2026-11-30 — Add to Home Screen button under the offline maps section (manifest + icons)
 
 ## Discovered During Work
 - Preview/published run a built bundle; maplibre's worker wasn't emitted there, so vector tiles never loaded (dev server worked).

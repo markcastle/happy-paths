@@ -7,6 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 import PathBottomSheet from "@/components/PathBottomSheet";
+import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { KIND_META, classifyTileFeature, type RowKind } from "@/lib/rowKinds";
 import { type LngLat } from "@/lib/geolocationCenter";
 import {
@@ -75,6 +76,7 @@ export default function RowMapView() {
   const [autoLocating, setAutoLocating] = useState(false);
   const [zoomedOut, setZoomedOut] = useState(false);
   const [visiblePathCount, setVisiblePathCount] = useState(0);
+  const { env: installEnv, hint: installHintText, busy: installBusy, install } = useInstallPrompt();
 
   useEffect(() => {
     if (!offlineSupported()) return;
@@ -454,6 +456,10 @@ export default function RowMapView() {
         onRefreshArea={() => void refreshArea()}
         onClearOffline={() => void clearOffline()}
         onCancelSave={cancelSave}
+        installStandalone={installEnv.standalone}
+        installBusy={installBusy}
+        installHintText={installHintText}
+        onInstall={() => void install()}
       />
     </div>
   );
