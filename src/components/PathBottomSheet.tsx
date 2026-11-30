@@ -248,8 +248,8 @@ export default function PathBottomSheet({
                 <p className="text-sm font-medium">Home screen</p>
                 <p className="text-xs text-muted-foreground">
                   {installStandalone
-                    ? "Waymark is installed on this device."
-                    : "Open Waymark full-screen from your home screen, with the maps you saved."}
+                    ? "Walking Map is installed on this device."
+                    : "Open Walking Map full-screen from your home screen, with the maps you saved."}
                 </p>
               </div>
               {installStandalone && (
@@ -310,7 +310,7 @@ export default function PathBottomSheet({
               ))}
             </ul>
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-              Opens in a new tab. Waymark isn't responsible for other apps.
+              Opens in a new tab. Walking Map isn't responsible for other apps.
             </p>
           </section>
 

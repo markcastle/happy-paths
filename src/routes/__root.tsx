@@ -81,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1",
       },
-      { title: "Waymark — Rights of Way Map" },
+      { title: "Walking Map — Rights of Way Map" },
       {
         name: "description",
         content:
@@ -91,13 +91,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { name: "apple-mobile-web-app-title", content: "Waymark" },
-      { property: "og:title", content: "Waymark — Rights of Way Map" },
+      { name: "apple-mobile-web-app-title", content: "Walking Map" },
+      { property: "og:title", content: "Walking Map — Rights of Way Map" },
       {
         property: "og:description",
         content:
           "A clear, mobile-first map of public footpaths, bridleways and byways built on open data.",
       },
+      { property: "og:site_name", content: "Walking Map" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -112,7 +113,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
     ],

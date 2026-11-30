@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Waymark — Rights of Way Map",
-  "short_name": "Waymark",
+  "name": "Walking Map",
+  "short_name": "Walking Map",
   "description": "A fast, mobile-first map of public footpaths, bridleways and byways built on open OpenStreetMap data.",
   "start_url": "/",
   "scope": "/",
