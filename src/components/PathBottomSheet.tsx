@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { DISCOVER_APPS } from "@/lib/discoverApps";
 import { KIND_META, KIND_ORDER, type RowKind } from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
 import type { DownloadProgress } from "@/lib/offlineTiles";
@@ -32,6 +33,7 @@ interface PathBottomSheetProps {
   installBusy: boolean;
   installHintText: string | null;
   onInstall: () => void;
+  onDiscoverApps: () => void;
 }
 
 export default function PathBottomSheet({
@@ -54,6 +56,7 @@ export default function PathBottomSheet({
   installBusy,
   installHintText,
   onInstall,
+  onDiscoverApps,
 }: PathBottomSheetProps) {
   const [showInstallSteps, setShowInstallSteps] = useState(false);
 
@@ -248,6 +251,30 @@ export default function PathBottomSheet({
             )}
           </div>
 
+          <div className="mt-3 rounded-xl border border-border bg-secondary/40 p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium">Discover other apps</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Hand-picked tools that go well with a walk, starting with live
+                  bus times.
+                </p>
+              </div>
+              <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
+                {DISCOVER_APPS.length}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={onDiscoverApps}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium active:scale-[0.98]"
+            >
+              <CompassIcon />
+              See the list
+            </button>
+          </div>
+
           <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
             Path data from OpenStreetMap contributors via pre-built vector tiles. Always check
             signage on the ground; OSM is community maintained and not the definitive map.
@@ -255,6 +282,23 @@ export default function PathBottomSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+function CompassIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="8" />
+        <path d="M14.8 9.2 13 13l-3.8 1.8L11 11z" />
+      </g>
+    </svg>
   );
 }
 

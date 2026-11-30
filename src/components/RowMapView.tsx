@@ -7,6 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 import PathBottomSheet from "@/components/PathBottomSheet";
+import DiscoverAppsSheet from "@/components/DiscoverAppsSheet";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { KIND_META, classifyTileFeature, type RowKind } from "@/lib/rowKinds";
 import { type LngLat } from "@/lib/geolocationCenter";
@@ -76,6 +77,7 @@ export default function RowMapView() {
   const [autoLocating, setAutoLocating] = useState(false);
   const [zoomedOut, setZoomedOut] = useState(false);
   const [visiblePathCount, setVisiblePathCount] = useState(0);
+  const [discoverOpen, setDiscoverOpen] = useState(false);
   const { env: installEnv, hint: installHintText, busy: installBusy, install } = useInstallPrompt();
 
   useEffect(() => {
@@ -460,6 +462,12 @@ export default function RowMapView() {
         installBusy={installBusy}
         installHintText={installHintText}
         onInstall={() => void install()}
+        onDiscoverApps={() => setDiscoverOpen(true)}
+      />
+
+      <DiscoverAppsSheet
+        open={discoverOpen}
+        onClose={() => setDiscoverOpen(false)}
       />
     </div>
   );
