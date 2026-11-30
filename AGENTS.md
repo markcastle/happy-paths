@@ -11,3 +11,6 @@
 
 ## Map
 - Register MapLibre's worker via `maplibre-gl-worker.mjs?worker&url` + `setWorkerUrl` before creating any map: production builds don't emit the worker otherwise, so vector (path) tiles silently never load while raster tiles still show. Verify path rendering against a built bundle, not only the dev server.
+
+## Map options
+- Keep map options in a viewport-bounded sheet with a fixed header, tabs and one scrolling content area, so controls remain reachable on short phone screens without remounting the map.

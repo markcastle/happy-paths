@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ChevronUp, X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { KIND_META, KIND_ORDER, type RowKind } from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
@@ -59,21 +63,31 @@ export default function PathBottomSheet({
 }: PathBottomSheetProps) {
   const [showInstallSteps, setShowInstallSteps] = useState(false);
 
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (document.querySelector('[aria-modal="true"]')) return;
+      if (event.key === "Escape") onToggleSheet();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [sheetOpen, onToggleSheet]);
+
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
       <div
-        className={cn(
-          "pointer-events-auto relative mx-auto max-w-xl rounded-t-3xl border border-b-0 border-border bg-card shadow-sheet transition-transform duration-300",
-          sheetOpen ? "translate-y-0" : "translate-y-[calc(100%-7.25rem)]",
-        )}
+        className="pointer-events-auto relative mx-auto flex max-h-[min(75dvh,calc(100dvh-env(safe-area-inset-top)-4.5rem))] max-w-xl flex-col overflow-hidden rounded-t-3xl border border-b-0 border-border bg-card shadow-sheet"
       >
-        <button
+        <Button
+          variant="ghost"
           onClick={onToggleSheet}
-          className="flex w-full items-center gap-3 px-5 pb-4 pt-3"
+          className="relative grid min-h-20 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-3 whitespace-normal rounded-none px-4 pb-3 pt-4"
           aria-expanded={sheetOpen}
+          aria-controls="map-options"
+          aria-label={sheetOpen ? "Close map options" : "Open map options"}
         >
           <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border" />
-          <div className="flex-1 text-left">
+          <div className="min-w-0 text-left">
             <p className="font-display text-base leading-tight">Paths shown</p>
             <p className="text-xs text-muted-foreground">
               {ready
@@ -93,31 +107,41 @@ export default function PathBottomSheet({
               ))}
             </div>
           </div>
-          <span className={cn("text-muted-foreground transition-transform", sheetOpen && "rotate-180")}>
-            ▲
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground">
+            {sheetOpen ? <X aria-hidden /> : <ChevronUp aria-hidden />}
           </span>
-        </button>
+        </Button>
 
-        <div className="px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-          <ul className="space-y-2">
+        {sheetOpen && (
+        <Tabs defaultValue="paths" id="map-options" className="flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 border-b border-border px-4 pb-3">
+            <TabsList aria-label="Map options" className="grid h-11 w-full grid-cols-3">
+              <TabsTrigger value="paths" className="h-full min-w-0 px-2">Paths</TabsTrigger>
+              <TabsTrigger value="offline" className="h-full min-w-0 px-2">Offline maps</TabsTrigger>
+              <TabsTrigger value="more" className="h-full min-w-0 px-2">More</TabsTrigger>
+            </TabsList>
+          </div>
+          <div className="min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] [-webkit-overflow-scrolling:touch]">
+          <TabsContent value="paths" className="mt-3">
+          <ul className="divide-y divide-border">
             {KIND_ORDER.map((kind) => (
               <li key={kind}>
-                <button
+                <Button
+                  variant="ghost"
                   onClick={() => onToggleKind(kind)}
+                  aria-pressed={enabled[kind]}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors",
-                    enabled[kind]
-                      ? "border-border bg-secondary/60"
-                      : "border-transparent bg-muted/40 opacity-60",
+                    "grid min-h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-3 whitespace-normal rounded-lg px-2 py-2 text-left",
+                    !enabled[kind] && "opacity-60",
                   )}
                 >
                   <span
                     className="h-1.5 w-8 shrink-0 rounded-full"
                     style={{ backgroundColor: KIND_META[kind].color }}
                   />
-                  <span className="flex-1">
+                  <span className="min-w-0">
                     <span className="block text-sm font-medium">{KIND_META[kind].label}</span>
-                    <span className="block text-[11px] text-muted-foreground">{KIND_META[kind].hint}</span>
+                    <span className="block text-xs text-muted-foreground">{KIND_META[kind].hint}</span>
                   </span>
                   <span
                     className={cn(
@@ -129,17 +153,19 @@ export default function PathBottomSheet({
                   >
                     ✓
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
 
+          </TabsContent>
+          <TabsContent value="offline" className="mt-3">
           {canOffline && (
-            <div className="mt-4 rounded-xl border border-border bg-secondary/40 p-3">
-              <div className="flex items-start justify-between gap-3">
+            <div className="pb-4">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                 <div>
                   <p className="text-sm font-medium">Offline maps</p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {stats.tiles > 0
                       ? `${stats.tiles.toLocaleString()} tiles · ${formatBytes(stats.bytes)}${
                           stats.oldest ? ` · ${formatAge(stats.oldest)}` : ""
@@ -166,57 +192,62 @@ export default function PathBottomSheet({
                       }}
                     />
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                  <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                     <span>
                       {progress.total
                         ? `${refreshing ? "Refreshing" : "Saving"} ${progress.done.toLocaleString()} / ${progress.total.toLocaleString()} tiles`
                         : "Working out what to save…"}
                     </span>
-                    <button onClick={onCancelSave} className="font-medium text-foreground underline">
+                    <Button variant="link" size="sm" onClick={onCancelSave} className="font-medium text-foreground underline">
                       Stop
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
-                <div className="mt-3 flex gap-2">
-                  <button
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
                     onClick={onSaveArea}
-                    className="flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98]"
+                    className="min-h-11 flex-1 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98]"
                   >
                     Save this area
-                  </button>
+                  </Button>
                   {stats.tiles > 0 && (
-                    <button
+                    <Button
                       onClick={onRefreshArea}
                       disabled={!online}
                       className="rounded-lg border border-border px-3 py-2 text-sm text-foreground disabled:opacity-50"
                     >
                       Refresh
-                    </button>
+                    </Button>
                   )}
                   {stats.tiles > 0 && (
-                    <button
+                    <Button
+                      variant="outline"
                       onClick={onClearOffline}
                       className="rounded-lg border border-border px-3 py-2 text-sm text-muted-foreground"
                     >
                       Clear
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
-              <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+              <details className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                <summary className="cursor-pointer py-1 font-medium text-foreground">Storage &amp; saving details</summary>
+                <p className="mt-1">
                 Saves the background map for the current view and a couple of zoom levels in.
                 Zoom out first for a bigger area — larger areas take longer and use more storage. Saved tiles refresh
                 automatically after 30 days, and the oldest are removed once storage is full.
-              </p>
+                </p>
+              </details>
             </div>
           )}
 
-          <div className="mt-3 rounded-xl border border-border bg-secondary/40 p-3">
-            <div className="flex items-start justify-between gap-3">
+          {!canOffline && <p className="mb-4 text-sm text-muted-foreground">Offline maps aren't available in this browser.</p>}
+          <section className="border-t border-border pt-4">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
               <div>
                 <p className="text-sm font-medium">Home screen</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {installStandalone
                     ? "Waymark is installed on this device."
                     : "Open Waymark full-screen from your home screen, with the maps you saved."}
@@ -230,47 +261,52 @@ export default function PathBottomSheet({
             </div>
 
             {!installStandalone && (
-              <button
+              <Button
                 onClick={() => {
                   setShowInstallSteps(true);
                   onInstall();
                 }}
                 disabled={installBusy}
-                className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98] disabled:opacity-60"
+                className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground active:scale-[0.98] disabled:opacity-60"
               >
                 <HomeIcon />
                 {installBusy ? "Opening…" : "Add to Home Screen"}
-              </button>
+              </Button>
             )}
 
             {!installStandalone && showInstallSteps && installHintText && (
-              <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 {installHintText}
               </p>
             )}
-          </div>
-
-          <div className="mt-3 rounded-xl border border-border bg-secondary/40 p-3">
+          </section>
+          </TabsContent>
+          <TabsContent value="more" className="mt-3">
+          <section>
             <p className="text-sm font-medium">Discover other apps</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               Live bus times for the stop you're walking from.
             </p>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={onDiscoverApps}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium active:scale-[0.98]"
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium active:scale-[0.98]"
             >
               <CompassIcon />
               See the list
-            </button>
-          </div>
+            </Button>
+          </section>
 
-          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="mt-4 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
             Path data from OpenStreetMap contributors via pre-built vector tiles. Always check
             signage on the ground; OSM is community maintained and not the definitive map.
           </p>
-        </div>
+          </TabsContent>
+          </div>
+        </Tabs>
+        )}
       </div>
     </div>
   );
