@@ -29,24 +29,4 @@ export const DISCOVER_APPS: DiscoverApp[] = [
     icon: "bus",
     accent: "var(--color-accent)",
   },
-  {
-    id: "stratus",
-    name: "Stratus",
-    tagline: "Backup storage",
-    description:
-      "Keeps your files backed up and works out the cheapest place to store them.",
-    url: "https://stratus.thesparkyworld.com/",
-    icon: "cloud",
-    accent: "var(--color-primary)",
-  },
-  {
-    id: "sparky-gaming",
-    name: "Sparky Gaming",
-    tagline: "Games",
-    description:
-      "An independent games studio. Play Rookery, Deka and Chem-is-try.",
-    url: "https://sparkygaming.com/",
-    icon: "games",
-    accent: "var(--color-byway)",
-  },
 ];

@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import { DISCOVER_APPS } from "@/lib/discoverApps";
 import { KIND_META, KIND_ORDER, type RowKind } from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
 import type { DownloadProgress } from "@/lib/offlineTiles";
@@ -252,18 +251,10 @@ export default function PathBottomSheet({
           </div>
 
           <div className="mt-3 rounded-xl border border-border bg-secondary/40 p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm font-medium">Discover other apps</p>
-                <p className="text-[11px] text-muted-foreground">
-                  Hand-picked tools that go well with a walk, starting with live
-                  bus times.
-                </p>
-              </div>
-              <span className="rounded-full bg-muted px-2 py-1 text-[10px] font-medium text-muted-foreground">
-                {DISCOVER_APPS.length}
-              </span>
-            </div>
+            <p className="text-sm font-medium">Discover other apps</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Live bus times for the stop you're walking from.
+            </p>
 
             <button
               type="button"

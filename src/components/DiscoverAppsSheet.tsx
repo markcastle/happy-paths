@@ -54,7 +54,7 @@ export default function DiscoverAppsSheet({
               Discover other apps
             </h2>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Hand-picked tools that go well with a walk.
+              Apps we rate that go well with a walk.
             </p>
           </div>
           <button
@@ -101,8 +101,7 @@ export default function DiscoverAppsSheet({
         </ul>
 
         <p className="px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] text-[10px] leading-relaxed text-muted-foreground">
-          Links open in a new tab. These apps are run by other people — Waymark
-          isn't responsible for them.
+          Opens in a new tab. Waymark isn't responsible for other apps.
         </p>
       </div>
     </div>

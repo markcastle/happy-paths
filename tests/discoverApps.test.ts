@@ -14,6 +14,14 @@ describe("discover other apps list", () => {
     assert.match(first.tagline, /bus times/i);
   });
 
+  it("recommends Omnibus and nothing else", () => {
+    assert.equal(DISCOVER_APPS.length, 1);
+    assert.deepEqual(
+      DISCOVER_APPS.map((app) => app.id),
+      ["omnibus"],
+    );
+  });
+
   it("lists only https links with a name, tagline and description", () => {
     for (const app of DISCOVER_APPS) {
       assert.ok(app.url.startsWith("https://"), `${app.id} must use https`);
