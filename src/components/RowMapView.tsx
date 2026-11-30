@@ -10,7 +10,7 @@ import PathBottomSheet from "@/components/PathBottomSheet";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
 import { KIND_META, classifyTileFeature, type RowKind } from "@/lib/rowKinds";
 import { type LngLat } from "@/lib/geolocationCenter";
-import { createOverviewLoader, DETAIL_MIN_ZOOM, OVERVIEW_MIN_ZOOM } from "@/lib/pathOverview";
+import { createOverviewLoader, OVERVIEW_MIN_ZOOM } from "@/lib/pathOverview";
 import type { FeatureCollection } from "geojson";
 import {
   WELWYN,
@@ -194,7 +194,9 @@ export default function RowMapView() {
     const updateOverview = () => {
       clearTimeout(overviewTimer);
       overviewAbort?.abort();
-      if (map.getZoom() < OVERVIEW_MIN_ZOOM || map.getZoom() >= DETAIL_MIN_ZOOM + 0.5) return;
+      // Warm the bounded overview even at detail zoom so zooming out does not
+      // switch to an empty source while its first tiles are being downloaded.
+      if (map.getZoom() < OVERVIEW_MIN_ZOOM) return;
       overviewTimer = setTimeout(() => {
         const bounds = map.getBounds();
         const controller = new AbortController();

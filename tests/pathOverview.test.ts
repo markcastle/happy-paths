@@ -12,8 +12,8 @@ describe("bounded path overview", () => {
     assert.equal(safe.properties?.["class"], "path");
     assert.equal(safe.properties?.["subclass"], "footway");
   });
-  it("extends simplified paths to zoom 11 without changing detail zoom 12", () => {
-    assert.equal(OVERVIEW_MIN_ZOOM, 11);
+  it("extends simplified paths to zoom 10 without changing detail zoom 12", () => {
+    assert.equal(OVERVIEW_MIN_ZOOM, 10);
     assert.equal(DETAIL_MIN_ZOOM, 12);
   });
   it("caps a large view at 64 unique zoom-12 tiles", () => {

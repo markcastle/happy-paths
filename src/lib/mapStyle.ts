@@ -10,7 +10,7 @@ import type {
 } from "maplibre-gl";
 
 import { KIND_EXPRESSION, KIND_META, KIND_ORDER, type RowKind } from "./rowKinds.ts";
-import { DETAIL_MIN_ZOOM, OVERVIEW_MIN_ZOOM, PATH_TILE_TEMPLATE } from "./pathOverview.ts";
+import { DETAIL_MIN_ZOOM, OVERVIEW_MIN_ZOOM, OVERVIEW_MAX_ZOOM, PATH_TILE_TEMPLATE } from "./pathOverview.ts";
 import type { SourceSpecification } from "maplibre-gl";
 
 export const WELWYN: [number, number] = [-0.2, 51.8];
@@ -84,19 +84,19 @@ export function pathLayerDefinitions(enabled: Record<RowKind, boolean> = default
   return [
     {
       id: "row-overview-casing", type: "line", source: "path-overview",
-      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: DETAIL_MIN_ZOOM, filter,
+      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: OVERVIEW_MAX_ZOOM, filter,
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 12, 4] },
+      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 11, 2.5, 12, 4] },
     },
     {
       id: "row-overview-lines", type: "line", source: "path-overview",
-      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: DETAIL_MIN_ZOOM, filter,
+      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: OVERVIEW_MAX_ZOOM, filter,
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": PATH_COLOR as unknown as string, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 1.25, 12, 2] },
+      paint: { "line-color": PATH_COLOR as unknown as string, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 11, 1.25, 12, 2] },
     },
     {
       id: "row-overview-hit", type: "line", source: "path-overview",
-      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: DETAIL_MIN_ZOOM, filter,
+      minzoom: OVERVIEW_MIN_ZOOM, maxzoom: OVERVIEW_MAX_ZOOM, filter,
       paint: { "line-opacity": 0, "line-width": 16 },
     },
     {

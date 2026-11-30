@@ -2,8 +2,9 @@ import { VectorTile } from "@mapbox/vector-tile";
 import { PbfReader } from "pbf";
 import type { Feature, FeatureCollection } from "geojson";
 
-export const OVERVIEW_MIN_ZOOM = 11;
+export const OVERVIEW_MIN_ZOOM = 10;
 export const DETAIL_MIN_ZOOM = 12;
+export const OVERVIEW_MAX_ZOOM = DETAIL_MIN_ZOOM + 0.5;
 export const OVERVIEW_TILE_LIMIT = 64;
 export const OVERVIEW_FEATURE_LIMIT = 12000;
 export const OVERVIEW_CACHE_LIMIT = 96;

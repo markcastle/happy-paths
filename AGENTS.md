@@ -11,6 +11,7 @@
 
 ## Map
 - Below detail zoom, load simplified provider path tiles through the bounded overview loader (limited concurrency, tile/feature caps and an LRU cache); never reset the detail vector source to keep paths visible while zooming.
+- Preload the bounded overview at detail zoom and overlap its visibility with detail layers so zooming out never switches to an unprepared source.
 - Register MapLibre's worker via `maplibre-gl-worker.mjs?worker&url` + `setWorkerUrl` before creating any map: production builds don't emit the worker otherwise, so vector (path) tiles silently never load while raster tiles still show. Verify path rendering against a built bundle, not only the dev server.
 
 ## Map options

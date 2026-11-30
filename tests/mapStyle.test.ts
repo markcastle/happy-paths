@@ -146,8 +146,8 @@ describe("pathLayerDefinitions", () => {
     for (const layer of pathLayerDefinitions()) {
       const overview = layer.id.startsWith("row-overview");
       assert.equal((layer as { source?: string }).source, overview ? "path-overview" : PATH_SOURCE_ID);
-      assert.equal(layer.minzoom, overview ? 11 : 12);
-      if (overview) assert.equal(layer.maxzoom, 12);
+      assert.equal(layer.minzoom, overview ? 10 : 12);
+      if (overview) assert.equal(layer.maxzoom, 12.5);
     }
   });
 });
