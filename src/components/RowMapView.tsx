@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { Map as MlMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+// Reason: built bundles do not ship maplibre's worker next to the main chunk,
+// so vector (path) tiles never load. Bundle it explicitly and point maplibre at it.
+import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 
 import PathBottomSheet from "@/components/PathBottomSheet";
 import { KIND_META, classifyTileFeature, type RowKind } from "@/lib/rowKinds";
@@ -33,6 +36,8 @@ interface Selected {
   horse: string | null;
   bicycle: string | null;
 }
+
+maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 function placeLocateMarker(map: MlMap, center: LngLat, existing: maplibregl.Marker | null) {
   existing?.remove();
@@ -132,7 +137,12 @@ export default function RowMapView() {
     map.jumpTo({ center, zoom: Math.max(map.getZoom(), 15) });
   };
 
+  const styleLoaded = useRef(false);
+
   const restoreOverlay = (map: MlMap) => {
+    // Reason: before the first load MapLibre reports no layers yet, so a
+    // "restore" then tries to re-add the baked-in source and throws.
+    if (!styleLoaded.current) return;
     try {
       keepPathOverlay(map, enabledRef.current);
     } catch (err) {
@@ -220,6 +230,7 @@ export default function RowMapView() {
     };
 
     map.on("load", () => {
+      styleLoaded.current = true;
       restoreOverlay(map);
       setReady(true);
       setZoomedOut(map.getZoom() < 13.5);

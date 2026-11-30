@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Map
+- Register MapLibre's worker via `maplibre-gl-worker.mjs?worker&url` + `setWorkerUrl` before creating any map: production builds don't emit the worker otherwise, so vector (path) tiles silently never load while raster tiles still show. Verify path rendering against a built bundle, not only the dev server.

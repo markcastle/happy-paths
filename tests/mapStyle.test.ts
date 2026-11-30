@@ -144,7 +144,7 @@ describe("keepPathOverlay", () => {
 describe("pathLayerDefinitions", () => {
   it("draws the overlay above a transportation source layer", () => {
     for (const layer of pathLayerDefinitions()) {
-      assert.equal(layer.source, PATH_SOURCE_ID);
+      assert.equal((layer as { source?: string }).source, PATH_SOURCE_ID);
       assert.equal(layer.minzoom, 12);
     }
   });
