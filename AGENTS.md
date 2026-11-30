@@ -14,3 +14,4 @@
 
 ## Map options
 - Keep map options in a viewport-bounded sheet with a fixed header, tabs and one scrolling content area, so controls remain reachable on short phone screens without remounting the map.
+- Render recommendation data directly in the More tab rather than mounting another dialog, avoiding redundant navigation and popup state.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronUp, X } from "lucide-react";
+import { Bus, ChevronUp, ExternalLink, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -8,6 +8,7 @@ import { KIND_META, KIND_ORDER, type RowKind } from "@/lib/rowKinds";
 import { cn } from "@/lib/utils";
 import type { DownloadProgress } from "@/lib/offlineTiles";
 import { formatAge, formatBytes } from "@/lib/offlineTiles";
+import { DISCOVER_APPS } from "@/lib/discoverApps";
 
 interface OfflineStats {
   tiles: number;
@@ -36,7 +37,6 @@ interface PathBottomSheetProps {
   installBusy: boolean;
   installHintText: string | null;
   onInstall: () => void;
-  onDiscoverApps: () => void;
 }
 
 export default function PathBottomSheet({
@@ -59,7 +59,6 @@ export default function PathBottomSheet({
   installBusy,
   installHintText,
   onInstall,
-  onDiscoverApps,
 }: PathBottomSheetProps) {
   const [showInstallSteps, setShowInstallSteps] = useState(false);
 
@@ -288,15 +287,31 @@ export default function PathBottomSheet({
               Live bus times for the stop you're walking from.
             </p>
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onDiscoverApps}
-              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium active:scale-[0.98]"
-            >
-              <CompassIcon />
-              See the list
-            </Button>
+            <ul className="mt-3 space-y-2">
+              {DISCOVER_APPS.map((app) => (
+                <li key={app.id}>
+                  <a
+                    href={app.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg border border-border bg-secondary/40 px-3 py-3 transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+                      <Bus className="size-5" aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{app.name}</span>
+                      <span className="block text-xs text-muted-foreground">{app.tagline}</span>
+                      <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{app.description}</span>
+                    </span>
+                    <ExternalLink className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              Opens in a new tab. Waymark isn't responsible for other apps.
+            </p>
           </section>
 
           <p className="mt-4 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
@@ -309,23 +324,6 @@ export default function PathBottomSheet({
         )}
       </div>
     </div>
-  );
-}
-
-function CompassIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden>
-      <g
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <circle cx="12" cy="12" r="8" />
-        <path d="M14.8 9.2 13 13l-3.8 1.8L11 11z" />
-      </g>
-    </svg>
   );
 }
 
