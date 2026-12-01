@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bus, ChevronUp, ExternalLink, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import type { DownloadProgress } from "@/lib/offlineTiles";
 import { formatAge, formatBytes } from "@/lib/offlineTiles";
 import { DISCOVER_APPS } from "@/lib/discoverApps";
+import { shouldFinishSheetSwipe } from "@/lib/sheetGesture";
 
 interface OfflineStats {
   tiles: number;
@@ -61,6 +62,159 @@ export default function PathBottomSheet({
   onInstall,
 }: PathBottomSheetProps) {
   const [showInstallSteps, setShowInstallSteps] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const sheetOpenRef = useRef(sheetOpen);
+  const toggleSheetRef = useRef(onToggleSheet);
+  const [dragOffset, setDragOffset] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  sheetOpenRef.current = sheetOpen;
+  toggleSheetRef.current = onToggleSheet;
+
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+
+    type Gesture = {
+      startX: number;
+      startY: number;
+      lastY: number;
+      lastTime: number;
+      velocity: number;
+      offset: number;
+      inScroller: boolean;
+      mode: "pending" | "dragging" | "scrolling" | "ignored";
+    };
+
+    let gesture: Gesture | null = null;
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
+    let clickTimer: ReturnType<typeof setTimeout> | null = null;
+    let suppressClick = false;
+
+    const suppressFollowingClick = () => {
+      suppressClick = true;
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => {
+        suppressClick = false;
+        clickTimer = null;
+      }, 400);
+    };
+
+    const finishGesture = (cancelled = false) => {
+      if (!gesture || gesture.mode !== "dragging") {
+        gesture = null;
+        return;
+      }
+
+      const isOpen = sheetOpenRef.current;
+      const velocity = performance.now() - gesture.lastTime > 100 ? 0 : gesture.velocity;
+      const complete =
+        !cancelled &&
+        shouldFinishSheetSwipe(gesture.offset, velocity, isOpen ? "close" : "open");
+
+      setDragging(false);
+      suppressFollowingClick();
+      if (complete) {
+        setDragOffset(isOpen ? panel.offsetHeight : -panel.offsetHeight);
+        settleTimer = setTimeout(() => {
+          toggleSheetRef.current();
+          setDragOffset(0);
+          settleTimer = null;
+        }, 180);
+      } else {
+        setDragOffset(0);
+      }
+      gesture = null;
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1 || settleTimer) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const target = event.target instanceof Node ? event.target : null;
+      const scroller = scrollRef.current;
+      const inScroller = Boolean(target && scroller?.contains(target));
+      const startedPartwayDown = Boolean(
+        sheetOpenRef.current && inScroller && scroller && scroller.scrollTop > 0,
+      );
+      gesture = {
+        startX: touch.clientX,
+        startY: touch.clientY,
+        lastY: touch.clientY,
+        lastTime: performance.now(),
+        velocity: 0,
+        offset: 0,
+        inScroller,
+        mode: startedPartwayDown ? "scrolling" : "pending",
+      };
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (!gesture || gesture.mode === "scrolling" || gesture.mode === "ignored") return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const deltaX = touch.clientX - gesture.startX;
+      const deltaY = touch.clientY - gesture.startY;
+
+      if (gesture.mode === "pending") {
+        if (Math.abs(deltaX) < 6 && Math.abs(deltaY) < 6) return;
+        if (Math.abs(deltaX) > Math.abs(deltaY)) {
+          gesture.mode = "ignored";
+          return;
+        }
+
+        const isOpen = sheetOpenRef.current;
+        if (isOpen && deltaY > 0) {
+          if (gesture.inScroller && (scrollRef.current?.scrollTop ?? 0) > 0) {
+            gesture.mode = "scrolling";
+            return;
+          }
+          gesture.mode = "dragging";
+        } else if (!isOpen && deltaY < 0) {
+          gesture.mode = "dragging";
+        } else {
+          gesture.mode = gesture.inScroller ? "scrolling" : "ignored";
+          return;
+        }
+        setDragging(true);
+      }
+
+      if (event.cancelable) event.preventDefault();
+      const now = performance.now();
+      const elapsed = now - gesture.lastTime;
+      gesture.velocity = elapsed > 0 ? (touch.clientY - gesture.lastY) / elapsed : 0;
+      gesture.lastY = touch.clientY;
+      gesture.lastTime = now;
+      gesture.offset = sheetOpenRef.current ? Math.max(0, deltaY) : Math.min(0, deltaY);
+      setDragOffset(gesture.offset);
+    };
+
+    const onTouchEnd = () => finishGesture();
+    const onTouchCancel = () => finishGesture(true);
+    const onClickCapture = (event: MouseEvent) => {
+      if (!suppressClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+      suppressClick = false;
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = null;
+    };
+
+    panel.addEventListener("touchstart", onTouchStart, { passive: true });
+    panel.addEventListener("touchmove", onTouchMove, { passive: false });
+    panel.addEventListener("touchend", onTouchEnd);
+    panel.addEventListener("touchcancel", onTouchCancel);
+    panel.addEventListener("click", onClickCapture, true);
+    return () => {
+      panel.removeEventListener("touchstart", onTouchStart);
+      panel.removeEventListener("touchmove", onTouchMove);
+      panel.removeEventListener("touchend", onTouchEnd);
+      panel.removeEventListener("touchcancel", onTouchCancel);
+      panel.removeEventListener("click", onClickCapture, true);
+      if (settleTimer) clearTimeout(settleTimer);
+      if (clickTimer) clearTimeout(clickTimer);
+    };
+  }, []);
 
   useEffect(() => {
     if (!sheetOpen) return;
@@ -75,7 +229,13 @@ export default function PathBottomSheet({
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
       <div
+        ref={panelRef}
         className="pointer-events-auto relative mx-auto flex max-h-[min(75dvh,calc(100dvh-env(safe-area-inset-top)-4.5rem))] max-w-xl flex-col overflow-hidden rounded-t-3xl border border-b-0 border-border bg-card shadow-sheet"
+        style={{
+          transform: `translate3d(0, ${dragOffset}px, 0)`,
+          transition: dragging ? "none" : "transform 180ms ease-out",
+          touchAction: sheetOpen ? "pan-y" : "none",
+        }}
       >
         <Button
           variant="ghost"
@@ -120,7 +280,7 @@ export default function PathBottomSheet({
               <TabsTrigger value="more" className="h-full min-w-0 px-2">More</TabsTrigger>
             </TabsList>
           </div>
-          <div className="min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] [-webkit-overflow-scrolling:touch]">
+          <div ref={scrollRef} className="min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] [-webkit-overflow-scrolling:touch]">
           <TabsContent value="paths" className="mt-3">
           <ul className="divide-y divide-border">
             {KIND_ORDER.map((kind) => (

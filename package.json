@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "node --experimental-strip-types --test tests/mapStyle.test.ts tests/geolocationCenter.test.ts tests/rowKinds.test.ts tests/mapWorker.test.ts tests/installPrompt.test.ts tests/discoverApps.test.ts tests/pathOverview.test.ts"
+    "test": "node --experimental-strip-types --test tests/mapStyle.test.ts tests/geolocationCenter.test.ts tests/rowKinds.test.ts tests/mapWorker.test.ts tests/installPrompt.test.ts tests/discoverApps.test.ts tests/pathOverview.test.ts tests/sheetGesture.test.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
