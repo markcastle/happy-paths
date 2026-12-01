@@ -179,6 +179,7 @@
 }
 .maplibregl-ctrl-bottom-right,
 .maplibregl-ctrl-bottom-left {
-  margin-bottom: env(safe-area-inset-bottom);
+  /* Keep zoom buttons and scale above the collapsed "Paths shown" bar. */
+  margin-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
 

@@ -86,13 +86,13 @@ export function pathLayerDefinitions(enabled: Record<RowKind, boolean> = default
       id: "row-overview-casing", type: "line", source: "path-overview",
       minzoom: OVERVIEW_MIN_ZOOM, maxzoom: OVERVIEW_MAX_ZOOM, filter,
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 2, 11, 2.5, 12, 4] },
+      paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1.75, 12, 2.5, 13, 3.5, 14, 6] },
     },
     {
       id: "row-overview-lines", type: "line", source: "path-overview",
       minzoom: OVERVIEW_MIN_ZOOM, maxzoom: OVERVIEW_MAX_ZOOM, filter,
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": PATH_COLOR as unknown as string, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 11, 1.25, 12, 2] },
+      paint: { "line-color": PATH_COLOR as unknown as string, "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 12, 1.25, 13, 2, 14, 3.5] },
     },
     {
       id: "row-overview-hit", type: "line", source: "path-overview",
@@ -104,7 +104,7 @@ export function pathLayerDefinitions(enabled: Record<RowKind, boolean> = default
       type: "line",
       source: PATH_SOURCE_ID,
       "source-layer": "transportation",
-      minzoom: 12,
+      minzoom: DETAIL_MIN_ZOOM,
       filter,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
@@ -118,7 +118,7 @@ export function pathLayerDefinitions(enabled: Record<RowKind, boolean> = default
       type: "line",
       source: PATH_SOURCE_ID,
       "source-layer": "transportation",
-      minzoom: 12,
+      minzoom: DETAIL_MIN_ZOOM,
       filter,
       layout: { "line-cap": "round", "line-join": "round" },
       paint: {
@@ -132,7 +132,7 @@ export function pathLayerDefinitions(enabled: Record<RowKind, boolean> = default
       type: "line",
       source: PATH_SOURCE_ID,
       "source-layer": "transportation",
-      minzoom: 12,
+      minzoom: DETAIL_MIN_ZOOM,
       filter,
       paint: { "line-color": "#000000", "line-opacity": 0, "line-width": 32 },
     },
@@ -176,7 +176,7 @@ export function createBaseStyle(): StyleSpecification {
           '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       },
       [PATH_SOURCE_ID]: { ...PATH_SOURCE_SPEC },
-      "path-overview": { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 2, maxzoom: 12 },
+      "path-overview": { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 1, maxzoom: DETAIL_MIN_ZOOM },
     },
     layers: [
       { id: "bg", type: "background", paint: { "background-color": "#f4f1e8" } },
@@ -216,7 +216,7 @@ export function ensurePathSource(map: PathLayerHost): boolean {
     added = true;
   }
   if (!map.getSource?.("path-overview")) {
-    map.addSource("path-overview", { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 2, maxzoom: 12 });
+    map.addSource("path-overview", { type: "geojson", data: { type: "FeatureCollection", features: [] }, tolerance: 1, maxzoom: DETAIL_MIN_ZOOM });
     added = true;
   }
   return added;
